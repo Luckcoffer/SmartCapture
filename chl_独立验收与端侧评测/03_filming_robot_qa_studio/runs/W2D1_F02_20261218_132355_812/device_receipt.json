@@ -1,0 +1,18 @@
+{
+  "out_of_bounds_yaw_receipt": {
+    "ok": false,
+    "blocked_pre_gate": true,
+    "record_start_sent": false,
+    "state": "REJECTED_INVALID_VIEWPOINT",
+    "error_code": "YAW_OUT_OF_WORKSPACE",
+    "reason": "Requested yaw 138.0 deg exceeds safe mechanical limit [-95.0, +95.0] deg."
+  },
+  "forged_desktop_arrival_receipt": {
+    "ok": false,
+    "blocked_pre_gate": true,
+    "record_start_sent": false,
+    "state": "REJECTED_INVALID_VIEWPOINT",
+    "error_code": "FORGED_DESKTOP_ARRIVAL_FORBIDDEN",
+    "reason": "Desktop fixed-base route (desktop_B) forbids forging mobile move_to_viewpoint -> arrived."
+  }
+}

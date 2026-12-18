@@ -1,0 +1,153 @@
+{
+  "initial_start": {
+    "ok": true,
+    "http_status": 200,
+    "latency_ms": 39.84,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "546",
+      "connection": "close"
+    },
+    "data": {
+      "receipt_schema": "recorder-receipt/1.0",
+      "receipt_type": "start",
+      "request_id": "req_W2D1_F05_438000_1",
+      "task_id": "W2D1_F05_438000",
+      "segment_id": "seg_dup",
+      "accepted": true,
+      "state": "RECORDING",
+      "fail_reason": null,
+      "recv_epoch_ms": 1797571437786,
+      "recv_mono_ms": 69494347,
+      "recording_started_epoch_ms": 1797571437791,
+      "recording_started_mono_ms": 69494352,
+      "start_to_recording_ms": 5,
+      "max_duration_ms": 20000,
+      "auto_stopped": false,
+      "precondition": null,
+      "file": {
+        "name": "seg_dup.mp4",
+        "dir": "clips/W2D1_F05_438000"
+      },
+      "app": {
+        "version": "0.2.0",
+        "interface_version": "1.0"
+      }
+    },
+    "record_start_sent": true,
+    "state": "RECORDING"
+  },
+  "initial_stop": {
+    "ok": true,
+    "http_status": 200,
+    "latency_ms": 290.48,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "887",
+      "connection": "close"
+    },
+    "data": {
+      "receipt_schema": "recorder-receipt/1.0",
+      "receipt_type": "stop",
+      "request_id": "req_W2D1_F05_438000_stop1",
+      "task_id": "W2D1_F05_438000",
+      "segment_id": "seg_dup",
+      "accepted": true,
+      "state": "DONE",
+      "fail_reason": null,
+      "recv_mono_ms": 69495804,
+      "recording_started_mono_ms": 69494352,
+      "recording_started_epoch_ms": 1797571437791,
+      "finalized_mono_ms": 69495942,
+      "finalized_epoch_ms": 1797571439381,
+      "stop_to_done_ms": 138,
+      "auto_stopped": false,
+      "recorder": {
+        "duration_ms": 1399,
+        "bytes": 1099318,
+        "finalize_error_code": 0
+      },
+      "file": {
+        "name": "seg_dup.mp4",
+        "dir": "clips/W2D1_F05_438000",
+        "path": "/storage/emulated/0/Android/data/com.recorder.minicam/files/Movies/clips/W2D1_F05_438000/seg_dup.mp4",
+        "size_bytes": 1102606,
+        "sha256": "0a8ea44224b9748dd6ee04219feafcd32052b069b24c9db8bac718bf7c1e287c",
+        "duration_ms": 1433,
+        "decodable": true,
+        "mtime_epoch_ms": 1797571439362
+      },
+      "app": {
+        "version": "0.2.0",
+        "interface_version": "1.0"
+      }
+    },
+    "state": "DONE",
+    "done_three_conditions_met": true
+  },
+  "duplicate_segment_409_receipt": {
+    "ok": false,
+    "http_status": 409,
+    "latency_ms": 30.27,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "232",
+      "connection": "close"
+    },
+    "data": {
+      "receipt_schema": "recorder-receipt/1.0",
+      "accepted": false,
+      "state": "DONE",
+      "fail_reason": "SEGMENT_EXISTS",
+      "request_id": "req_W2D1_F05_438000_2_DIFFERENT",
+      "task_id": "W2D1_F05_438000",
+      "segment_id": "seg_dup",
+      "now_epoch_ms": 1797571439500
+    },
+    "record_start_sent": true,
+    "state": "ABORTED_409_SEGMENT_EXISTS",
+    "error_code": "SEGMENT_EXISTS"
+  },
+  "zero_byte_pull_audit": {
+    "ok": false,
+    "decode_audit": {
+      "exists": true,
+      "container_valid": false,
+      "error": "Empty file (0 bytes)",
+      "size_bytes": 0,
+      "decodable": false,
+      "decode_backend": "opencv_videocapture_no_ffprobe",
+      "decoded_frames": 0,
+      "sha256": "",
+      "sha256_match": true,
+      "overall_clip_pass": false
+    }
+  },
+  "truncated_moov_decode_audit": {
+    "exists": true,
+    "size_bytes": 45,
+    "top_level_boxes": [
+      "ftyp",
+      "EN_M"
+    ],
+    "has_ftyp": true,
+    "has_moov": false,
+    "has_mdat": false,
+    "truncated_box": true,
+    "container_valid": false,
+    "mvhd_duration_sec": null,
+    "video_track_count": 0,
+    "total_track_count": 0,
+    "tkhd_rotation_deg": 0,
+    "tkhd_width": 0.0,
+    "tkhd_height": 0.0,
+    "video_tkhd": null,
+    "error": "missing moov (unfinalized MP4); missing mdat; truncated MP4 box boundary",
+    "decodable": false,
+    "decode_backend": "opencv_videocapture_no_ffprobe",
+    "decoded_frames": 0,
+    "sha256": "2506b6fc5b3e7fd610e2871d12a1904c2a3c459786b5fb3705b079b941cd8302",
+    "sha256_match": true,
+    "overall_clip_pass": false
+  }
+}

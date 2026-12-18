@@ -1,0 +1,157 @@
+{
+  "initial_start": {
+    "ok": true,
+    "http_status": 200,
+    "latency_ms": 1.75,
+    "headers": {
+      "server": "BaseHTTP/0.6 Python/3.14.7",
+      "date": "Fri, 18 Dec 2026 05:16:08 GMT",
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "622"
+    },
+    "data": {
+      "receipt_schema": "recorder-receipt/1.0",
+      "receipt_type": "start",
+      "request_id": "req_W2D1_F05_968241_1",
+      "task_id": "W2D1_F05_968241",
+      "segment_id": "seg_dup",
+      "accepted": true,
+      "state": "RECORDING",
+      "fail_reason": null,
+      "recv_epoch_ms": 1797570968245,
+      "recv_mono_ms": 64856840,
+      "recording_started_epoch_ms": 1797570968251,
+      "recording_started_mono_ms": 64856846,
+      "start_to_recording_ms": 6,
+      "max_duration_ms": 20000,
+      "auto_stopped": false,
+      "precondition": "desktop_B:framing_ready:consecutive=1",
+      "file": {
+        "name": "W2D1_F05_968241__seg_dup.mp4",
+        "dir": "clips/"
+      },
+      "app": {
+        "version": "0.2.0",
+        "interface_version": "1.0"
+      }
+    },
+    "record_start_sent": true,
+    "state": "RECORDING"
+  },
+  "initial_stop": {
+    "ok": true,
+    "http_status": 200,
+    "latency_ms": 2.51,
+    "headers": {
+      "server": "BaseHTTP/0.6 Python/3.14.7",
+      "date": "Fri, 18 Dec 2026 05:16:08 GMT",
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "694"
+    },
+    "data": {
+      "receipt_schema": "recorder-receipt/1.0",
+      "receipt_type": "stop",
+      "request_id": "req_W2D1_F05_968241_stop1",
+      "task_id": "W2D1_F05_968241",
+      "segment_id": "seg_dup",
+      "accepted": true,
+      "state": "FAILED",
+      "fail_reason": "FILE_MISSING_OR_EMPTY",
+      "stop_to_done_ms": 185,
+      "auto_stopped": false,
+      "recorder": {
+        "duration_ms": 0,
+        "bytes": 0,
+        "finalize_error_code": 1
+      },
+      "file": {
+        "name": "W2D1_F05_968241__seg_dup.mp4",
+        "dir": "clips/",
+        "path": "clips/W2D1_F05_968241__seg_dup.mp4",
+        "size_bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "duration_ms": 0,
+        "decodable": false,
+        "mtime_epoch_ms": 1797570968248
+      },
+      "app": {
+        "version": "0.2.0",
+        "interface_version": "1.0"
+      }
+    },
+    "state": "FAILED",
+    "done_three_conditions_met": false
+  },
+  "duplicate_segment_409_receipt": {
+    "ok": false,
+    "http_status": 409,
+    "latency_ms": 1.2,
+    "headers": {
+      "server": "BaseHTTP/0.6 Python/3.14.7",
+      "date": "Fri, 18 Dec 2026 05:16:08 GMT",
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "246"
+    },
+    "data": {
+      "receipt_schema": "recorder-receipt/1.0",
+      "accepted": false,
+      "state": "IDLE",
+      "fail_reason": "SEGMENT_EXISTS",
+      "request_id": "req_W2D1_F05_968241_2_DIFFERENT",
+      "task_id": "W2D1_F05_968241",
+      "segment_id": "seg_dup",
+      "now_epoch_ms": 1797570968251
+    },
+    "record_start_sent": true,
+    "state": "ABORTED_409_SEGMENT_EXISTS",
+    "error_code": "SEGMENT_EXISTS"
+  },
+  "zero_byte_pull_audit": {
+    "ok": false,
+    "http_status": 200,
+    "pull_latency_ms": 1.42,
+    "saved_path": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F05_20261218_131608_236\\clips\\W2D1_F05_968241_zero.mp4",
+    "header_x_clip_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "header_x_clip_duration": "0",
+    "header_x_clip_state": "FAILED",
+    "decode_audit": {
+      "exists": true,
+      "container_valid": false,
+      "error": "Empty file (0 bytes)",
+      "size_bytes": 0,
+      "decodable": false,
+      "decode_backend": "opencv_videocapture_no_ffprobe",
+      "decoded_frames": 0,
+      "sha256": "",
+      "sha256_match": false,
+      "overall_clip_pass": false
+    }
+  },
+  "truncated_moov_decode_audit": {
+    "exists": true,
+    "size_bytes": 45,
+    "top_level_boxes": [
+      "ftyp",
+      "EN_M"
+    ],
+    "has_ftyp": true,
+    "has_moov": false,
+    "has_mdat": false,
+    "truncated_box": true,
+    "container_valid": false,
+    "mvhd_duration_sec": null,
+    "video_track_count": 0,
+    "total_track_count": 0,
+    "tkhd_rotation_deg": 0,
+    "tkhd_width": 0.0,
+    "tkhd_height": 0.0,
+    "video_tkhd": null,
+    "error": "missing moov (unfinalized MP4); missing mdat; truncated MP4 box boundary",
+    "decodable": false,
+    "decode_backend": "opencv_videocapture_no_ffprobe",
+    "decoded_frames": 0,
+    "sha256": "2506b6fc5b3e7fd610e2871d12a1904c2a3c459786b5fb3705b079b941cd8302",
+    "sha256_match": true,
+    "overall_clip_pass": false
+  }
+}

@@ -1,0 +1,54 @@
+{
+  "record_start": {
+    "ok": true,
+    "http_status": 200,
+    "latency_ms": 29.95,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "556",
+      "connection": "close"
+    },
+    "data": {
+      "receipt_schema": "recorder-receipt/1.0",
+      "receipt_type": "start",
+      "request_id": "req_W2D1_F04_435877_start",
+      "task_id": "W2D1_F04_435877",
+      "segment_id": "front_drop",
+      "accepted": true,
+      "state": "RECORDING",
+      "fail_reason": null,
+      "recv_epoch_ms": 1797571435659,
+      "recv_mono_ms": 69492219,
+      "recording_started_epoch_ms": 1797571435666,
+      "recording_started_mono_ms": 69492226,
+      "start_to_recording_ms": 7,
+      "max_duration_ms": 20000,
+      "auto_stopped": false,
+      "precondition": null,
+      "file": {
+        "name": "front_drop.mp4",
+        "dir": "clips/W2D1_F04_435877"
+      },
+      "app": {
+        "version": "0.2.0",
+        "interface_version": "1.0"
+      }
+    },
+    "record_start_sent": true,
+    "state": "RECORDING"
+  },
+  "disconnected_stop_receipt": {
+    "ok": false,
+    "http_status": 0,
+    "latency_ms": 804.42,
+    "network_disconnected": true,
+    "error": "<urlopen error timed out>",
+    "data": {
+      "state": "UNCONFIRMED",
+      "error_code": "NETWORK_DISCONNECTED",
+      "detail": "<urlopen error timed out>"
+    },
+    "state": "UNCONFIRMED",
+    "done_three_conditions_met": false
+  }
+}

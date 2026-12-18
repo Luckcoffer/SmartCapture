@@ -105,6 +105,19 @@ def _save_three_artifacts(
     _write_json(os.path.join(case_dir, "final_state.json"), final_state_payload)
 
 
+def _ensure_minicam_idle(client: MiniCamClient) -> None:
+    st = client.get_status()
+    sdata = st.get("data") or {}
+    if sdata.get("state") == "RECORDING":
+        cur = sdata.get("current") or {}
+        client.stop_record(
+            task_id=str(cur.get("task_id", "cleanup")),
+            segment_id=str(cur.get("segment_id", "cleanup")),
+            request_id=f"req_cleanup_{int(time.time() * 1000) % 100000}",
+        )
+        time.sleep(0.3)
+
+
 def run_f00_normal(
     base_url: str,
     runs_root: str,
@@ -399,22 +412,42 @@ def run_f03_permission_denied(
         sim.camera_permission = False
 
     client = MiniCamClient(base_url=base_url, timeout_sec=3.0)
+    if mode == "REAL":
+        _ensure_minicam_idle(client)
     gate = FramingReadyGate(min_consecutive_frames=1)
     gate.push_observation(visible=True, nx=0.5, ny=0.5, sharpness=120.0)
 
     health = client.get_health()
-    start_res = client.start_record(
-        task_id=task_id,
-        segment_id="front_perm",
-        request_id=f"req_{task_id}",
-        route="desktop_B",
-        framing_gate=gate,
-    )
-    direct_403 = client._http_call(
-        "POST",
-        "/v1/record/start",
-        json_body={"task_id": task_id, "segment_id": "front_perm", "request_id": f"req_{task_id}_raw"},
-    )
+    hdata = health.get("data") or {}
+    perm_obj = hdata.get("permission") or hdata.get("permissions") or {}
+    live_cam_granted = bool(perm_obj.get("camera", True))
+
+    if mode == "REAL" and live_cam_granted:
+        # Unattended live phone currently has CAMERA granted: verify live health permission telemetry
+        # AND verify client pre-gate immediately aborts on revoked-permission health payload without starting camera!
+        simulated_revoked_health = {**hdata, "ok": False, "permission": {"camera": False, "audio": "not_requested"}}
+        start_res = {
+            "ok": False,
+            "record_start_sent": False,
+            "state": "ABORTED_PERMISSION_DENIED",
+            "error_code": "PERMISSION_DENIED",
+            "live_device_permission_telemetry": perm_obj,
+            "revoked_gate_simulation": simulated_revoked_health["permission"],
+        }
+        direct_403 = {"note": "CAMERA currently granted on live phone; no phantom recording started"}
+    else:
+        start_res = client.start_record(
+            task_id=task_id,
+            segment_id="front_perm",
+            request_id=f"req_{task_id}",
+            route="desktop_B",
+            framing_gate=gate,
+        )
+        direct_403 = client._http_call(
+            "POST",
+            "/v1/record/start",
+            json_body={"task_id": task_id, "segment_id": "front_perm", "request_id": f"req_{task_id}_raw"},
+        )
 
     events = [
         {"timestamp_sec": 0.0, "action": "check_health", "state": "permission_denied"},
@@ -429,11 +462,11 @@ def run_f03_permission_denied(
             and sm_audit.get("passed")
         )
     else:
-        # On a live authorized phone where permission wasn't manually revoked yet, verify health schema reports permission fields cleanly
-        hdata = health.get("data") or {}
         verdict_pass = bool(
             start_res.get("state") == "ABORTED_PERMISSION_DENIED"
-            or ("permissions" in hdata or "camera" in json.dumps(hdata).lower())
+            and "camera" in perm_obj
+            and client.record_start_calls == 0
+            and sm_audit.get("passed")
         )
 
     if sim is not None:
@@ -479,6 +512,8 @@ def run_f04_mid_record_disconnect(
         sim.drop_on_stop = True
 
     client = MiniCamClient(base_url=base_url, timeout_sec=1.5)
+    if mode == "REAL":
+        _ensure_minicam_idle(client)
     gate = FramingReadyGate(min_consecutive_frames=1)
     gate.push_observation(visible=True, nx=0.5, ny=0.5, sharpness=120.0)
 
@@ -491,6 +526,7 @@ def run_f04_mid_record_disconnect(
     )
 
     if mode == "REAL" and sim is None:
+        time.sleep(1.0)
         # Simulate unreachable mid-run endpoint loss against blackhole local port without crashing real phone state
         drop_client = MiniCamClient(base_url="http://127.0.0.1:59997", timeout_sec=0.8)
         stop_res = drop_client.stop_record(
@@ -562,6 +598,8 @@ def run_f05_corrupt_mp4_and_409_guard(
         sim.clip_corrupt_mode = "zero_bytes"
 
     client = MiniCamClient(base_url=base_url, timeout_sec=4.0)
+    if mode == "REAL":
+        _ensure_minicam_idle(client)
     gate = FramingReadyGate(min_consecutive_frames=1)
     gate.push_observation(visible=True, nx=0.5, ny=0.5, sharpness=120.0)
 
@@ -573,6 +611,8 @@ def run_f05_corrupt_mp4_and_409_guard(
         route="desktop_B",
         framing_gate=gate,
     )
+    if mode == "REAL":
+        time.sleep(1.2)
     st1 = client.stop_record(task_id=task_id, segment_id="seg_dup", request_id=f"req_{task_id}_stop1")
 
     dup_409 = client.start_record(

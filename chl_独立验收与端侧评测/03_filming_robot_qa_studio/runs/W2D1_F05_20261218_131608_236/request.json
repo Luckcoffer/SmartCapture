@@ -1,0 +1,10 @@
+{
+  "case_id": "F05",
+  "execution_mode": "SIM",
+  "task_id": "W2D1_F05_968241",
+  "subchecks": [
+    "409_SEGMENT_EXISTS_anti_overwrite",
+    "zero_byte_mp4_intercept",
+    "truncated_moov_mp4_intercept"
+  ]
+}

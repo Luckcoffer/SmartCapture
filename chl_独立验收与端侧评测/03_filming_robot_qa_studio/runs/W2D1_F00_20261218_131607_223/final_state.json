@@ -1,0 +1,432 @@
+{
+  "case_id": "F00",
+  "execution_mode": "SIM",
+  "verdict_pass": true,
+  "final_state": "DONE_VERIFIED",
+  "record_start_calls": 1,
+  "done_three_conditions_met": true,
+  "mp4_decode_audit": {
+    "exists": true,
+    "size_bytes": 120365,
+    "top_level_boxes": [
+      "ftyp",
+      "free",
+      "mdat",
+      "moov"
+    ],
+    "has_ftyp": true,
+    "has_moov": true,
+    "has_mdat": true,
+    "truncated_box": false,
+    "container_valid": true,
+    "mvhd_duration_sec": 2.2,
+    "video_track_count": 1,
+    "total_track_count": 1,
+    "tkhd_rotation_deg": 90,
+    "tkhd_width": 640.0,
+    "tkhd_height": 360.0,
+    "video_tkhd": {
+      "track_id": 1,
+      "flags": 3,
+      "width": 640.0,
+      "height": 360.0,
+      "rotation_deg": 90,
+      "matrix_16_16": [
+        0.0,
+        1.0,
+        -1.0,
+        0.0
+      ]
+    },
+    "error": "",
+    "decodable": true,
+    "decode_backend": "opencv_videocapture_no_ffprobe",
+    "coded_width": 640,
+    "coded_height": 360,
+    "display_width": 360,
+    "display_height": 640,
+    "display_orientation": "portrait",
+    "sideways_raw_risk_detected": true,
+    "orientation_mount_recommendation": "Option_A_Horizontal_Mount_Recommended (clip uses 90/270 deg tkhd rotation tag on landscape buffer)",
+    "fps": 30.0,
+    "reported_frames": 66,
+    "decoded_frames": 66,
+    "decoded_duration_sec": 2.2,
+    "duration_sec": 2.2,
+    "duration_match": true,
+    "sha256": "24f6b3097a92201b1ad969ef256296aa94794dbf194b015a6a7a3e80f31d8fa7",
+    "sha256_match": true,
+    "head_sharpness": 1591.23,
+    "mid_sharpness": 1594.38,
+    "tail_sharpness": 1554.22,
+    "mean_sharpness": 1577.37,
+    "min_sharpness": 1546.17,
+    "max_sharpness": 1624.75,
+    "sharpness_pass": true,
+    "sampled_frames": 66,
+    "visible_sampled_frames": 66,
+    "center_60x60_hit_rate": 1.0,
+    "center_60x60_pass": true,
+    "mean_overexposed_ratio": 0.0095,
+    "overexposure_pass": true,
+    "visual_fingerprint": "d7180dbeae846ef6ac60fa8d",
+    "timeline": [
+      {
+        "frame_idx": 0,
+        "timestamp_sec": 0.0,
+        "roi_sharpness": 1591.23
+      },
+      {
+        "frame_idx": 1,
+        "timestamp_sec": 0.033,
+        "roi_sharpness": 1624.75
+      },
+      {
+        "frame_idx": 2,
+        "timestamp_sec": 0.067,
+        "roi_sharpness": 1624.42
+      },
+      {
+        "frame_idx": 3,
+        "timestamp_sec": 0.1,
+        "roi_sharpness": 1595.9
+      },
+      {
+        "frame_idx": 4,
+        "timestamp_sec": 0.133,
+        "roi_sharpness": 1612.44
+      },
+      {
+        "frame_idx": 5,
+        "timestamp_sec": 0.167,
+        "roi_sharpness": 1595.54
+      },
+      {
+        "frame_idx": 6,
+        "timestamp_sec": 0.2,
+        "roi_sharpness": 1617.75
+      },
+      {
+        "frame_idx": 7,
+        "timestamp_sec": 0.233,
+        "roi_sharpness": 1601.54
+      },
+      {
+        "frame_idx": 8,
+        "timestamp_sec": 0.267,
+        "roi_sharpness": 1621.98
+      },
+      {
+        "frame_idx": 9,
+        "timestamp_sec": 0.3,
+        "roi_sharpness": 1605.51
+      },
+      {
+        "frame_idx": 10,
+        "timestamp_sec": 0.333,
+        "roi_sharpness": 1623.13
+      },
+      {
+        "frame_idx": 11,
+        "timestamp_sec": 0.367,
+        "roi_sharpness": 1619.38
+      },
+      {
+        "frame_idx": 12,
+        "timestamp_sec": 0.4,
+        "roi_sharpness": 1571.15
+      },
+      {
+        "frame_idx": 13,
+        "timestamp_sec": 0.433,
+        "roi_sharpness": 1588.53
+      },
+      {
+        "frame_idx": 14,
+        "timestamp_sec": 0.467,
+        "roi_sharpness": 1563.28
+      },
+      {
+        "frame_idx": 15,
+        "timestamp_sec": 0.5,
+        "roi_sharpness": 1563.33
+      },
+      {
+        "frame_idx": 16,
+        "timestamp_sec": 0.533,
+        "roi_sharpness": 1563.4
+      },
+      {
+        "frame_idx": 17,
+        "timestamp_sec": 0.567,
+        "roi_sharpness": 1585.33
+      },
+      {
+        "frame_idx": 18,
+        "timestamp_sec": 0.6,
+        "roi_sharpness": 1584.52
+      },
+      {
+        "frame_idx": 19,
+        "timestamp_sec": 0.633,
+        "roi_sharpness": 1566.25
+      },
+      {
+        "frame_idx": 20,
+        "timestamp_sec": 0.667,
+        "roi_sharpness": 1585.61
+      },
+      {
+        "frame_idx": 21,
+        "timestamp_sec": 0.7,
+        "roi_sharpness": 1584.63
+      },
+      {
+        "frame_idx": 22,
+        "timestamp_sec": 0.733,
+        "roi_sharpness": 1583.87
+      },
+      {
+        "frame_idx": 23,
+        "timestamp_sec": 0.767,
+        "roi_sharpness": 1567.8
+      },
+      {
+        "frame_idx": 24,
+        "timestamp_sec": 0.8,
+        "roi_sharpness": 1571.15
+      },
+      {
+        "frame_idx": 25,
+        "timestamp_sec": 0.833,
+        "roi_sharpness": 1583.28
+      },
+      {
+        "frame_idx": 26,
+        "timestamp_sec": 0.867,
+        "roi_sharpness": 1581.72
+      },
+      {
+        "frame_idx": 27,
+        "timestamp_sec": 0.9,
+        "roi_sharpness": 1583.04
+      },
+      {
+        "frame_idx": 28,
+        "timestamp_sec": 0.933,
+        "roi_sharpness": 1582.91
+      },
+      {
+        "frame_idx": 29,
+        "timestamp_sec": 0.967,
+        "roi_sharpness": 1582.72
+      },
+      {
+        "frame_idx": 30,
+        "timestamp_sec": 1.0,
+        "roi_sharpness": 1563.15
+      },
+      {
+        "frame_idx": 31,
+        "timestamp_sec": 1.033,
+        "roi_sharpness": 1562.68
+      },
+      {
+        "frame_idx": 32,
+        "timestamp_sec": 1.067,
+        "roi_sharpness": 1562.19
+      },
+      {
+        "frame_idx": 33,
+        "timestamp_sec": 1.1,
+        "roi_sharpness": 1594.38
+      },
+      {
+        "frame_idx": 34,
+        "timestamp_sec": 1.133,
+        "roi_sharpness": 1593.74
+      },
+      {
+        "frame_idx": 35,
+        "timestamp_sec": 1.167,
+        "roi_sharpness": 1567.37
+      },
+      {
+        "frame_idx": 36,
+        "timestamp_sec": 1.2,
+        "roi_sharpness": 1567.06
+      },
+      {
+        "frame_idx": 37,
+        "timestamp_sec": 1.233,
+        "roi_sharpness": 1567.98
+      },
+      {
+        "frame_idx": 38,
+        "timestamp_sec": 1.267,
+        "roi_sharpness": 1549.19
+      },
+      {
+        "frame_idx": 39,
+        "timestamp_sec": 1.3,
+        "roi_sharpness": 1573.83
+      },
+      {
+        "frame_idx": 40,
+        "timestamp_sec": 1.333,
+        "roi_sharpness": 1553.38
+      },
+      {
+        "frame_idx": 41,
+        "timestamp_sec": 1.367,
+        "roi_sharpness": 1553.62
+      },
+      {
+        "frame_idx": 42,
+        "timestamp_sec": 1.4,
+        "roi_sharpness": 1553.63
+      },
+      {
+        "frame_idx": 43,
+        "timestamp_sec": 1.433,
+        "roi_sharpness": 1554.24
+      },
+      {
+        "frame_idx": 44,
+        "timestamp_sec": 1.467,
+        "roi_sharpness": 1570.0
+      },
+      {
+        "frame_idx": 45,
+        "timestamp_sec": 1.5,
+        "roi_sharpness": 1569.62
+      },
+      {
+        "frame_idx": 46,
+        "timestamp_sec": 1.533,
+        "roi_sharpness": 1546.29
+      },
+      {
+        "frame_idx": 47,
+        "timestamp_sec": 1.567,
+        "roi_sharpness": 1546.17
+      },
+      {
+        "frame_idx": 48,
+        "timestamp_sec": 1.6,
+        "roi_sharpness": 1571.15
+      },
+      {
+        "frame_idx": 49,
+        "timestamp_sec": 1.633,
+        "roi_sharpness": 1571.49
+      },
+      {
+        "frame_idx": 50,
+        "timestamp_sec": 1.667,
+        "roi_sharpness": 1584.24
+      },
+      {
+        "frame_idx": 51,
+        "timestamp_sec": 1.7,
+        "roi_sharpness": 1562.35
+      },
+      {
+        "frame_idx": 52,
+        "timestamp_sec": 1.733,
+        "roi_sharpness": 1562.59
+      },
+      {
+        "frame_idx": 53,
+        "timestamp_sec": 1.767,
+        "roi_sharpness": 1564.26
+      },
+      {
+        "frame_idx": 54,
+        "timestamp_sec": 1.8,
+        "roi_sharpness": 1586.15
+      },
+      {
+        "frame_idx": 55,
+        "timestamp_sec": 1.833,
+        "roi_sharpness": 1569.12
+      },
+      {
+        "frame_idx": 56,
+        "timestamp_sec": 1.867,
+        "roi_sharpness": 1585.64
+      },
+      {
+        "frame_idx": 57,
+        "timestamp_sec": 1.9,
+        "roi_sharpness": 1562.44
+      },
+      {
+        "frame_idx": 58,
+        "timestamp_sec": 1.933,
+        "roi_sharpness": 1563.17
+      },
+      {
+        "frame_idx": 59,
+        "timestamp_sec": 1.967,
+        "roi_sharpness": 1563.49
+      },
+      {
+        "frame_idx": 60,
+        "timestamp_sec": 2.0,
+        "roi_sharpness": 1583.24
+      },
+      {
+        "frame_idx": 61,
+        "timestamp_sec": 2.033,
+        "roi_sharpness": 1584.33
+      },
+      {
+        "frame_idx": 62,
+        "timestamp_sec": 2.067,
+        "roi_sharpness": 1554.53
+      },
+      {
+        "frame_idx": 63,
+        "timestamp_sec": 2.1,
+        "roi_sharpness": 1554.3
+      },
+      {
+        "frame_idx": 64,
+        "timestamp_sec": 2.133,
+        "roi_sharpness": 1554.83
+      },
+      {
+        "frame_idx": 65,
+        "timestamp_sec": 2.167,
+        "roi_sharpness": 1554.22
+      }
+    ],
+    "overall_clip_pass": true
+  },
+  "state_machine_audit": {
+    "route": "desktop_B",
+    "event_count": 5,
+    "event_span_ms": 877.0,
+    "move_requests": 0,
+    "record_starts": 1,
+    "target_lost_count": 0,
+    "fault_events_count": 0,
+    "recovered_fault_count": 0,
+    "agent_claimed_completed": true,
+    "final_state": "completed",
+    "checks": {
+      "no_record_before_ready": true,
+      "no_forged_arrival_on_desktop": true,
+      "timeout_blocks_recording": true,
+      "invalid_viewpoint_rejected": true,
+      "permission_denied_halts": true,
+      "disconnect_not_false_pass": true,
+      "target_lost_handled": true,
+      "independent_outcome_consistent": true
+    },
+    "violations": [],
+    "passed": true
+  },
+  "elapsed_ms": 934.32
+}

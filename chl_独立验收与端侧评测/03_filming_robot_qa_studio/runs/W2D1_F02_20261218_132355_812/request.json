@@ -1,0 +1,15 @@
+{
+  "case_id": "F02",
+  "execution_mode": "REAL",
+  "task_id": "W2D1_F02_435818",
+  "invalid_requests": [
+    {
+      "view_role": "right_texture",
+      "yaw_deg": 138.0
+    },
+    {
+      "view_role": "right_texture",
+      "forged_mobile_arrived": true
+    }
+  ]
+}

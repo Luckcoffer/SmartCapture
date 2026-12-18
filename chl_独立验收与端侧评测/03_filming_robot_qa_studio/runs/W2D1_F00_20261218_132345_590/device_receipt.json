@@ -1,0 +1,440 @@
+{
+  "health": {
+    "ok": true,
+    "http_status": 200,
+    "latency_ms": 122.24,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "448",
+      "connection": "close"
+    },
+    "data": {
+      "ok": true,
+      "device": {
+        "brand": "Redmi",
+        "model": "24115RA8EC",
+        "android": "14",
+        "sdk": 34,
+        "rom": "XIAOMI"
+      },
+      "app": {
+        "version": "0.2.0",
+        "interface_version": "1.0",
+        "receipt_schema": "recorder-receipt/1.0"
+      },
+      "camera": {
+        "id": "0",
+        "facing": "back",
+        "bound": true,
+        "preview": "320x240"
+      },
+      "permission": {
+        "camera": true,
+        "audio": "not_requested"
+      },
+      "state": "DONE",
+      "ip": "10.37.41.111",
+      "port": 8765,
+      "storage_free_bytes": 236866920448,
+      "clock": {
+        "epoch_ms": 1797571425341,
+        "mono_ms": 69481901
+      }
+    }
+  },
+  "preview": {
+    "ok": true,
+    "http_status": 200,
+    "latency_ms": 34.43,
+    "headers": {
+      "content-type": "image/jpeg",
+      "content-length": "9476",
+      "connection": "close",
+      "x-frame-mono-ms": "69482081",
+      "x-frame-epoch-ms": "1797571425520",
+      "x-frame-width": "320",
+      "x-frame-height": "240",
+      "x-frame-seq": "5128"
+    },
+    "byte_length": 9476,
+    "inspection": {
+      "decodable": true,
+      "width": 320,
+      "height": 240,
+      "contract_expected_size": "640x360",
+      "matches_contract_640x360": false,
+      "mean_luminance": 122.19,
+      "std_luminance": 55.01,
+      "entropy_bits": 7.439,
+      "sharpness": 774.64,
+      "lens_covered": false,
+      "target_visible": true,
+      "center_nx": 0.4796,
+      "center_ny": 0.4437,
+      "in_center_60x60": true,
+      "overexposed_ratio": 0.0,
+      "frame_sha256_short": "e616944b6b2487e7"
+    }
+  },
+  "record_start": {
+    "ok": true,
+    "http_status": 200,
+    "latency_ms": 26.62,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "552",
+      "connection": "close"
+    },
+    "data": {
+      "receipt_schema": "recorder-receipt/1.0",
+      "receipt_type": "start",
+      "request_id": "req_W2D1_F00_425596_start",
+      "task_id": "W2D1_F00_425596",
+      "segment_id": "front_01",
+      "accepted": true,
+      "state": "RECORDING",
+      "fail_reason": null,
+      "recv_epoch_ms": 1797571425627,
+      "recv_mono_ms": 69482188,
+      "recording_started_epoch_ms": 1797571425634,
+      "recording_started_mono_ms": 69482195,
+      "start_to_recording_ms": 7,
+      "max_duration_ms": 20000,
+      "auto_stopped": false,
+      "precondition": null,
+      "file": {
+        "name": "front_01.mp4",
+        "dir": "clips/W2D1_F00_425596"
+      },
+      "app": {
+        "version": "0.2.0",
+        "interface_version": "1.0"
+      }
+    },
+    "record_start_sent": true,
+    "state": "RECORDING"
+  },
+  "record_start_idempotent_retry": {
+    "ok": true,
+    "http_status": 200,
+    "latency_ms": 20.8,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "552",
+      "connection": "close"
+    },
+    "data": {
+      "receipt_schema": "recorder-receipt/1.0",
+      "receipt_type": "start",
+      "request_id": "req_W2D1_F00_425596_start",
+      "task_id": "W2D1_F00_425596",
+      "segment_id": "front_01",
+      "accepted": true,
+      "state": "RECORDING",
+      "fail_reason": null,
+      "recv_epoch_ms": 1797571425627,
+      "recv_mono_ms": 69482188,
+      "recording_started_epoch_ms": 1797571425634,
+      "recording_started_mono_ms": 69482195,
+      "start_to_recording_ms": 7,
+      "max_duration_ms": 20000,
+      "auto_stopped": false,
+      "precondition": null,
+      "file": {
+        "name": "front_01.mp4",
+        "dir": "clips/W2D1_F00_425596"
+      },
+      "app": {
+        "version": "0.2.0",
+        "interface_version": "1.0"
+      }
+    }
+  },
+  "record_stop": {
+    "ok": true,
+    "http_status": 200,
+    "latency_ms": 205.48,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "889",
+      "connection": "close"
+    },
+    "data": {
+      "receipt_schema": "recorder-receipt/1.0",
+      "receipt_type": "stop",
+      "request_id": "req_W2D1_F00_425596_stop",
+      "task_id": "W2D1_F00_425596",
+      "segment_id": "front_01",
+      "accepted": true,
+      "state": "DONE",
+      "fail_reason": null,
+      "recv_mono_ms": 69484439,
+      "recording_started_mono_ms": 69482195,
+      "recording_started_epoch_ms": 1797571425634,
+      "finalized_mono_ms": 69484573,
+      "finalized_epoch_ms": 1797571428013,
+      "stop_to_done_ms": 134,
+      "auto_stopped": false,
+      "recorder": {
+        "duration_ms": 2199,
+        "bytes": 1416857,
+        "finalize_error_code": 0
+      },
+      "file": {
+        "name": "front_01.mp4",
+        "dir": "clips/W2D1_F00_425596",
+        "path": "/storage/emulated/0/Android/data/com.recorder.minicam/files/Movies/clips/W2D1_F00_425596/front_01.mp4",
+        "size_bytes": 1420145,
+        "sha256": "48cffb1400dfedaae2e11f934772ae1e5442f2ea60751337666ca80feefcb6a6",
+        "duration_ms": 2233,
+        "decodable": true,
+        "mtime_epoch_ms": 1797571427998
+      },
+      "app": {
+        "version": "0.2.0",
+        "interface_version": "1.0"
+      }
+    },
+    "state": "DONE",
+    "done_three_conditions_met": true
+  },
+  "file_pull_headers": {
+    "x_clip_sha256": "48cffb1400dfedaae2e11f934772ae1e5442f2ea60751337666ca80feefcb6a6",
+    "x_clip_duration": "2233",
+    "x_clip_state": "DONE"
+  },
+  "device_events_tail": [
+    {
+      "seq": 79,
+      "mono_ms": 69417808,
+      "epoch_ms": 1797571361248,
+      "type": "FILE_VERIFY",
+      "request_id": "req_W2D1_F05_339665_2_DIFFERENT",
+      "task_id": "W2D1_F05_339665",
+      "segment_id": "seg_dup",
+      "detail": {
+        "ok": true
+      }
+    },
+    {
+      "seq": 80,
+      "mono_ms": 69481896,
+      "epoch_ms": 1797571425336,
+      "type": "HTTP_RECV",
+      "detail": {
+        "method": "GET",
+        "path": "/v1/health"
+      }
+    },
+    {
+      "seq": 81,
+      "mono_ms": 69482100,
+      "epoch_ms": 1797571425539,
+      "type": "HTTP_RECV",
+      "detail": {
+        "method": "GET",
+        "path": "/v1/preview.jpg"
+      }
+    },
+    {
+      "seq": 82,
+      "mono_ms": 69482171,
+      "epoch_ms": 1797571425610,
+      "type": "HTTP_RECV",
+      "detail": {
+        "method": "GET",
+        "path": "/v1/health"
+      }
+    },
+    {
+      "seq": 83,
+      "mono_ms": 69482184,
+      "epoch_ms": 1797571425624,
+      "type": "HTTP_RECV",
+      "detail": {
+        "method": "POST",
+        "path": "/v1/record/start"
+      }
+    },
+    {
+      "seq": 84,
+      "mono_ms": 69482188,
+      "epoch_ms": 1797571425627,
+      "type": "START_ACCEPTED",
+      "request_id": "req_W2D1_F00_425596_start",
+      "task_id": "W2D1_F00_425596",
+      "segment_id": "front_01",
+      "detail": {
+        "max_duration_ms": 20000
+      }
+    },
+    {
+      "seq": 85,
+      "mono_ms": 69482195,
+      "epoch_ms": 1797571425634,
+      "type": "REC_START",
+      "request_id": "req_W2D1_F00_425596_start",
+      "task_id": "W2D1_F00_425596",
+      "segment_id": "front_01",
+      "detail": {
+        "mono_ms": 69482195
+      }
+    },
+    {
+      "seq": 86,
+      "mono_ms": 69482203,
+      "epoch_ms": 1797571425642,
+      "type": "RESP_SENT",
+      "request_id": "req_W2D1_F00_425596_start",
+      "task_id": "W2D1_F00_425596",
+      "segment_id": "front_01",
+      "detail": {
+        "type": "start",
+        "state": "RECORDING"
+      }
+    },
+    {
+      "seq": 87,
+      "mono_ms": 69482223,
+      "epoch_ms": 1797571425662,
+      "type": "HTTP_RECV",
+      "detail": {
+        "method": "POST",
+        "path": "/v1/record/start"
+      }
+    },
+    {
+      "seq": 88,
+      "mono_ms": 69482223,
+      "epoch_ms": 1797571425663,
+      "type": "START_IDEMPOTENT",
+      "request_id": "req_W2D1_F00_425596_start",
+      "task_id": "W2D1_F00_425596",
+      "segment_id": "front_01",
+      "detail": {}
+    },
+    {
+      "seq": 89,
+      "mono_ms": 69482355,
+      "epoch_ms": 1797571425795,
+      "type": "REC_STATUS",
+      "request_id": "req_W2D1_F00_425596_start",
+      "task_id": "W2D1_F00_425596",
+      "segment_id": "front_01",
+      "detail": {
+        "recorded_ms": 0,
+        "bytes": 139891
+      }
+    },
+    {
+      "seq": 90,
+      "mono_ms": 69483361,
+      "epoch_ms": 1797571426800,
+      "type": "REC_STATUS",
+      "request_id": "req_W2D1_F00_425596_start",
+      "task_id": "W2D1_F00_425596",
+      "segment_id": "front_01",
+      "detail": {
+        "recorded_ms": 1033,
+        "bytes": 817046
+      }
+    },
+    {
+      "seq": 91,
+      "mono_ms": 69484394,
+      "epoch_ms": 1797571427833,
+      "type": "REC_STATUS",
+      "request_id": "req_W2D1_F00_425596_start",
+      "task_id": "W2D1_F00_425596",
+      "segment_id": "front_01",
+      "detail": {
+        "recorded_ms": 2066,
+        "bytes": 1362473
+      }
+    },
+    {
+      "seq": 92,
+      "mono_ms": 69484438,
+      "epoch_ms": 1797571427878,
+      "type": "HTTP_RECV",
+      "detail": {
+        "method": "POST",
+        "path": "/v1/record/stop"
+      }
+    },
+    {
+      "seq": 93,
+      "mono_ms": 69484439,
+      "epoch_ms": 1797571427878,
+      "type": "STOP_ACCEPTED",
+      "request_id": "req_W2D1_F00_425596_stop",
+      "task_id": "W2D1_F00_425596",
+      "segment_id": "front_01",
+      "detail": {
+        "stop_recv_mono_ms": 69484439
+      }
+    },
+    {
+      "seq": 94,
+      "mono_ms": 69484630,
+      "epoch_ms": 1797571428070,
+      "type": "RESP_SENT",
+      "request_id": "req_W2D1_F00_425596_stop",
+      "task_id": "W2D1_F00_425596",
+      "segment_id": "front_01",
+      "detail": {
+        "type": "stop",
+        "state": "DONE"
+      }
+    },
+    {
+      "seq": 95,
+      "mono_ms": 69484630,
+      "epoch_ms": 1797571428070,
+      "type": "REC_FINALIZE",
+      "request_id": "req_W2D1_F00_425596_stop",
+      "task_id": "W2D1_F00_425596",
+      "segment_id": "front_01",
+      "detail": {
+        "has_error": false,
+        "error_code": 0,
+        "file_exists": true,
+        "file_bytes": 1420145,
+        "duration_ms": 2233,
+        "decodable": true
+      }
+    },
+    {
+      "seq": 96,
+      "mono_ms": 69484632,
+      "epoch_ms": 1797571428071,
+      "type": "FILE_VERIFY",
+      "request_id": "req_W2D1_F00_425596_stop",
+      "task_id": "W2D1_F00_425596",
+      "segment_id": "front_01",
+      "detail": {
+        "ok": true
+      }
+    },
+    {
+      "seq": 97,
+      "mono_ms": 69484649,
+      "epoch_ms": 1797571428088,
+      "type": "HTTP_RECV",
+      "detail": {
+        "method": "GET",
+        "path": "/v1/file"
+      }
+    },
+    {
+      "seq": 98,
+      "mono_ms": 69492027,
+      "epoch_ms": 1797571435466,
+      "type": "HTTP_RECV",
+      "detail": {
+        "method": "GET",
+        "path": "/v1/events"
+      }
+    }
+  ]
+}

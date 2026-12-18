@@ -1,0 +1,106 @@
+{
+  "health_probe": {
+    "ok": true,
+    "http_status": 200,
+    "latency_ms": 1.48,
+    "headers": {
+      "server": "BaseHTTP/0.6 Python/3.14.7",
+      "date": "Fri, 18 Dec 2026 05:16:08 GMT",
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "511"
+    },
+    "data": {
+      "ok": false,
+      "device": {
+        "brand": "XIAOMI",
+        "model": "MiniCam-Sim (MI 9 parity)",
+        "android": "11",
+        "sdk": 30,
+        "rom": "MIUI-Sim"
+      },
+      "app": {
+        "version": "0.2.0",
+        "interface_version": "1.0",
+        "receipt_schema": "recorder-receipt/1.0"
+      },
+      "camera": {
+        "id": "0",
+        "facing": "back",
+        "bound": false,
+        "preview": "320x240"
+      },
+      "permission": {
+        "camera": false,
+        "audio": "not_requested"
+      },
+      "state": "IDLE",
+      "ip": "127.0.0.1",
+      "port": 59371,
+      "storage_free_bytes": 13086228480,
+      "clock": {
+        "epoch_ms": 1797570968197,
+        "mono_ms": 64856792
+      }
+    }
+  },
+  "guarded_start_receipt": {
+    "ok": false,
+    "record_start_sent": false,
+    "state": "ABORTED_PERMISSION_DENIED",
+    "error_code": "PERMISSION_DENIED",
+    "health_response": {
+      "ok": false,
+      "device": {
+        "brand": "XIAOMI",
+        "model": "MiniCam-Sim (MI 9 parity)",
+        "android": "11",
+        "sdk": 30,
+        "rom": "MIUI-Sim"
+      },
+      "app": {
+        "version": "0.2.0",
+        "interface_version": "1.0",
+        "receipt_schema": "recorder-receipt/1.0"
+      },
+      "camera": {
+        "id": "0",
+        "facing": "back",
+        "bound": false,
+        "preview": "320x240"
+      },
+      "permission": {
+        "camera": false,
+        "audio": "not_requested"
+      },
+      "state": "IDLE",
+      "ip": "127.0.0.1",
+      "port": 59371,
+      "storage_free_bytes": 13086228480,
+      "clock": {
+        "epoch_ms": 1797570968216,
+        "mono_ms": 64856811
+      }
+    }
+  },
+  "raw_post_403_receipt": {
+    "ok": false,
+    "http_status": 403,
+    "latency_ms": 1.46,
+    "headers": {
+      "server": "BaseHTTP/0.6 Python/3.14.7",
+      "date": "Fri, 18 Dec 2026 05:16:08 GMT",
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "246"
+    },
+    "data": {
+      "receipt_schema": "recorder-receipt/1.0",
+      "accepted": false,
+      "state": "FAILED",
+      "fail_reason": "PERMISSION_DENIED",
+      "request_id": "req_W2D1_F03_968195_raw",
+      "task_id": "W2D1_F03_968195",
+      "segment_id": "front_perm",
+      "now_epoch_ms": 1797570968218
+    }
+  }
+}

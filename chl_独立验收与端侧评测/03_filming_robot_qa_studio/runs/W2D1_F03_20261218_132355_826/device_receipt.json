@@ -1,0 +1,62 @@
+{
+  "health_probe": {
+    "ok": true,
+    "http_status": 200,
+    "latency_ms": 22.31,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "448",
+      "connection": "close"
+    },
+    "data": {
+      "ok": true,
+      "device": {
+        "brand": "Redmi",
+        "model": "24115RA8EC",
+        "android": "14",
+        "sdk": 34,
+        "rom": "XIAOMI"
+      },
+      "app": {
+        "version": "0.2.0",
+        "interface_version": "1.0",
+        "receipt_schema": "recorder-receipt/1.0"
+      },
+      "camera": {
+        "id": "0",
+        "facing": "back",
+        "bound": true,
+        "preview": "320x240"
+      },
+      "permission": {
+        "camera": true,
+        "audio": "not_requested"
+      },
+      "state": "DONE",
+      "ip": "10.37.41.111",
+      "port": 8765,
+      "storage_free_bytes": 236865486848,
+      "clock": {
+        "epoch_ms": 1797571435567,
+        "mono_ms": 69492128
+      }
+    }
+  },
+  "guarded_start_receipt": {
+    "ok": false,
+    "record_start_sent": false,
+    "state": "ABORTED_PERMISSION_DENIED",
+    "error_code": "PERMISSION_DENIED",
+    "live_device_permission_telemetry": {
+      "camera": true,
+      "audio": "not_requested"
+    },
+    "revoked_gate_simulation": {
+      "camera": false,
+      "audio": "not_requested"
+    }
+  },
+  "raw_post_403_receipt": {
+    "note": "CAMERA currently granted on live phone; no phantom recording started"
+  }
+}

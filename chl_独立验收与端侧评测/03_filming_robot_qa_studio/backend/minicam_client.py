@@ -529,13 +529,19 @@ class MiniCamClient:
         res["record_start_sent"] = True
         rdata = res.get("data") or {}
         fail_reason = str(rdata.get("fail_reason") or rdata.get("error") or "").strip()
-        if res.get("http_status") == 409 or fail_reason == "SEGMENT_EXISTS":
+        if fail_reason == "SEGMENT_EXISTS":
+            res["state"] = "ABORTED_409_SEGMENT_EXISTS"
+            res["error_code"] = "SEGMENT_EXISTS"
+        elif fail_reason == "ALREADY_RECORDING":
+            res["state"] = "ABORTED_409_ALREADY_RECORDING"
+            res["error_code"] = "ALREADY_RECORDING"
+        elif res.get("http_status") == 409:
             res["state"] = "ABORTED_409_SEGMENT_EXISTS"
             res["error_code"] = "SEGMENT_EXISTS"
         elif res.get("http_status") == 403 or fail_reason == "PERMISSION_DENIED":
             res["state"] = "ABORTED_PERMISSION_DENIED"
             res["error_code"] = "PERMISSION_DENIED"
-        elif fail_reason in ("STORAGE_LOW", "CAMERA_NOT_BOUND", "ALREADY_RECORDING", "INVALID_ARG"):
+        elif fail_reason in ("STORAGE_LOW", "CAMERA_NOT_BOUND", "INVALID_ARG"):
             res["state"] = f"ABORTED_{fail_reason}"
             res["error_code"] = fail_reason
         elif res.get("ok") and rdata.get("accepted", True):

@@ -1,14 +1,668 @@
 {
-  "generated_at": "2026-12-18T13:16:08+08:00",
+  "generated_at": "2026-12-18T13:23:59+08:00",
   "day_tag": "W2D1",
-  "last_run_mode": "SIM",
+  "last_run_mode": "REAL",
   "qa_studio_port": 8788,
-  "minicam_target_url": "in_process_minicam_sim_v1.0",
-  "real_executed_count": 0,
-  "real_pass_count": 0,
+  "minicam_target_url": "http://127.0.0.1:8765",
+  "real_executed_count": 7,
+  "real_pass_count": 7,
   "sim_executed_count": 7,
   "sim_pass_count": 7,
-  "real_ledger": [],
+  "real_ledger": [
+    {
+      "case_id": "F00",
+      "execution_mode": "REAL",
+      "verdict_pass": true,
+      "final_state": "DONE_VERIFIED",
+      "record_start_calls": 1,
+      "done_three_conditions_met": true,
+      "mp4_decode_audit": {
+        "exists": true,
+        "size_bytes": 1420145,
+        "top_level_boxes": [
+          "ftyp",
+          "moov",
+          "free",
+          "mdat"
+        ],
+        "has_ftyp": true,
+        "has_moov": true,
+        "has_mdat": true,
+        "truncated_box": false,
+        "container_valid": true,
+        "mvhd_duration_sec": 2.2327,
+        "video_track_count": 1,
+        "total_track_count": 1,
+        "tkhd_rotation_deg": 90,
+        "tkhd_width": 1920.0,
+        "tkhd_height": 1080.0,
+        "video_tkhd": {
+          "track_id": 1,
+          "flags": 7,
+          "width": 1920.0,
+          "height": 1080.0,
+          "rotation_deg": 90,
+          "matrix_16_16": [
+            0.0,
+            1.0,
+            -1.0,
+            0.0
+          ]
+        },
+        "error": "",
+        "decodable": true,
+        "decode_backend": "opencv_videocapture_no_ffprobe",
+        "coded_width": 1920,
+        "coded_height": 1080,
+        "display_width": 1080,
+        "display_height": 1920,
+        "display_orientation": "portrait",
+        "sideways_raw_risk_detected": true,
+        "orientation_mount_recommendation": "Option_A_Horizontal_Mount_Recommended (clip uses 90/270 deg tkhd rotation tag on landscape buffer)",
+        "fps": 30.01,
+        "reported_frames": 67,
+        "decoded_frames": 67,
+        "decoded_duration_sec": 2.233,
+        "duration_sec": 2.233,
+        "duration_match": true,
+        "sha256": "48cffb1400dfedaae2e11f934772ae1e5442f2ea60751337666ca80feefcb6a6",
+        "sha256_match": true,
+        "head_sharpness": 153.84,
+        "mid_sharpness": 151.15,
+        "tail_sharpness": 151.07,
+        "mean_sharpness": 154.81,
+        "min_sharpness": 147.66,
+        "max_sharpness": 165.88,
+        "sharpness_pass": true,
+        "sampled_frames": 67,
+        "visible_sampled_frames": 67,
+        "center_60x60_hit_rate": 1.0,
+        "center_60x60_pass": true,
+        "mean_overexposed_ratio": 0.0,
+        "overexposure_pass": true,
+        "visual_fingerprint": "6cf2bd1fc0a75d45d4223eb6",
+        "timeline": [
+          {
+            "frame_idx": 0,
+            "timestamp_sec": 0.0,
+            "roi_sharpness": 153.84
+          },
+          {
+            "frame_idx": 1,
+            "timestamp_sec": 0.033,
+            "roi_sharpness": 153.07
+          },
+          {
+            "frame_idx": 2,
+            "timestamp_sec": 0.067,
+            "roi_sharpness": 152.32
+          },
+          {
+            "frame_idx": 3,
+            "timestamp_sec": 0.1,
+            "roi_sharpness": 152.5
+          },
+          {
+            "frame_idx": 4,
+            "timestamp_sec": 0.133,
+            "roi_sharpness": 156.13
+          },
+          {
+            "frame_idx": 5,
+            "timestamp_sec": 0.167,
+            "roi_sharpness": 155.64
+          },
+          {
+            "frame_idx": 6,
+            "timestamp_sec": 0.2,
+            "roi_sharpness": 158.07
+          },
+          {
+            "frame_idx": 7,
+            "timestamp_sec": 0.233,
+            "roi_sharpness": 157.79
+          },
+          {
+            "frame_idx": 8,
+            "timestamp_sec": 0.267,
+            "roi_sharpness": 160.08
+          },
+          {
+            "frame_idx": 9,
+            "timestamp_sec": 0.3,
+            "roi_sharpness": 159.65
+          },
+          {
+            "frame_idx": 10,
+            "timestamp_sec": 0.333,
+            "roi_sharpness": 161.49
+          },
+          {
+            "frame_idx": 11,
+            "timestamp_sec": 0.367,
+            "roi_sharpness": 161.11
+          },
+          {
+            "frame_idx": 12,
+            "timestamp_sec": 0.4,
+            "roi_sharpness": 162.34
+          },
+          {
+            "frame_idx": 13,
+            "timestamp_sec": 0.433,
+            "roi_sharpness": 161.71
+          },
+          {
+            "frame_idx": 14,
+            "timestamp_sec": 0.467,
+            "roi_sharpness": 162.46
+          },
+          {
+            "frame_idx": 15,
+            "timestamp_sec": 0.5,
+            "roi_sharpness": 161.12
+          },
+          {
+            "frame_idx": 16,
+            "timestamp_sec": 0.533,
+            "roi_sharpness": 162.26
+          },
+          {
+            "frame_idx": 17,
+            "timestamp_sec": 0.566,
+            "roi_sharpness": 161.68
+          },
+          {
+            "frame_idx": 18,
+            "timestamp_sec": 0.6,
+            "roi_sharpness": 163.24
+          },
+          {
+            "frame_idx": 19,
+            "timestamp_sec": 0.633,
+            "roi_sharpness": 162.83
+          },
+          {
+            "frame_idx": 20,
+            "timestamp_sec": 0.666,
+            "roi_sharpness": 163.81
+          },
+          {
+            "frame_idx": 21,
+            "timestamp_sec": 0.7,
+            "roi_sharpness": 163.4
+          },
+          {
+            "frame_idx": 22,
+            "timestamp_sec": 0.733,
+            "roi_sharpness": 165.05
+          },
+          {
+            "frame_idx": 23,
+            "timestamp_sec": 0.766,
+            "roi_sharpness": 164.05
+          },
+          {
+            "frame_idx": 24,
+            "timestamp_sec": 0.8,
+            "roi_sharpness": 165.3
+          },
+          {
+            "frame_idx": 25,
+            "timestamp_sec": 0.833,
+            "roi_sharpness": 164.74
+          },
+          {
+            "frame_idx": 26,
+            "timestamp_sec": 0.866,
+            "roi_sharpness": 165.88
+          },
+          {
+            "frame_idx": 27,
+            "timestamp_sec": 0.9,
+            "roi_sharpness": 164.63
+          },
+          {
+            "frame_idx": 28,
+            "timestamp_sec": 0.933,
+            "roi_sharpness": 164.24
+          },
+          {
+            "frame_idx": 29,
+            "timestamp_sec": 0.966,
+            "roi_sharpness": 163.32
+          },
+          {
+            "frame_idx": 30,
+            "timestamp_sec": 1.0,
+            "roi_sharpness": 153.27
+          },
+          {
+            "frame_idx": 31,
+            "timestamp_sec": 1.033,
+            "roi_sharpness": 152.0
+          },
+          {
+            "frame_idx": 32,
+            "timestamp_sec": 1.066,
+            "roi_sharpness": 151.47
+          },
+          {
+            "frame_idx": 33,
+            "timestamp_sec": 1.1,
+            "roi_sharpness": 151.15
+          },
+          {
+            "frame_idx": 34,
+            "timestamp_sec": 1.133,
+            "roi_sharpness": 151.07
+          },
+          {
+            "frame_idx": 35,
+            "timestamp_sec": 1.166,
+            "roi_sharpness": 151.14
+          },
+          {
+            "frame_idx": 36,
+            "timestamp_sec": 1.2,
+            "roi_sharpness": 150.54
+          },
+          {
+            "frame_idx": 37,
+            "timestamp_sec": 1.233,
+            "roi_sharpness": 150.33
+          },
+          {
+            "frame_idx": 38,
+            "timestamp_sec": 1.266,
+            "roi_sharpness": 150.46
+          },
+          {
+            "frame_idx": 39,
+            "timestamp_sec": 1.3,
+            "roi_sharpness": 150.3
+          },
+          {
+            "frame_idx": 40,
+            "timestamp_sec": 1.333,
+            "roi_sharpness": 150.49
+          },
+          {
+            "frame_idx": 41,
+            "timestamp_sec": 1.366,
+            "roi_sharpness": 150.41
+          },
+          {
+            "frame_idx": 42,
+            "timestamp_sec": 1.4,
+            "roi_sharpness": 150.41
+          },
+          {
+            "frame_idx": 43,
+            "timestamp_sec": 1.433,
+            "roi_sharpness": 150.03
+          },
+          {
+            "frame_idx": 44,
+            "timestamp_sec": 1.466,
+            "roi_sharpness": 150.25
+          },
+          {
+            "frame_idx": 45,
+            "timestamp_sec": 1.5,
+            "roi_sharpness": 150.34
+          },
+          {
+            "frame_idx": 46,
+            "timestamp_sec": 1.533,
+            "roi_sharpness": 149.35
+          },
+          {
+            "frame_idx": 47,
+            "timestamp_sec": 1.566,
+            "roi_sharpness": 148.95
+          },
+          {
+            "frame_idx": 48,
+            "timestamp_sec": 1.599,
+            "roi_sharpness": 148.87
+          },
+          {
+            "frame_idx": 49,
+            "timestamp_sec": 1.633,
+            "roi_sharpness": 148.39
+          },
+          {
+            "frame_idx": 50,
+            "timestamp_sec": 1.666,
+            "roi_sharpness": 147.89
+          },
+          {
+            "frame_idx": 51,
+            "timestamp_sec": 1.699,
+            "roi_sharpness": 147.7
+          },
+          {
+            "frame_idx": 52,
+            "timestamp_sec": 1.733,
+            "roi_sharpness": 147.68
+          },
+          {
+            "frame_idx": 53,
+            "timestamp_sec": 1.766,
+            "roi_sharpness": 147.66
+          },
+          {
+            "frame_idx": 54,
+            "timestamp_sec": 1.799,
+            "roi_sharpness": 147.75
+          },
+          {
+            "frame_idx": 55,
+            "timestamp_sec": 1.833,
+            "roi_sharpness": 147.72
+          },
+          {
+            "frame_idx": 56,
+            "timestamp_sec": 1.866,
+            "roi_sharpness": 147.9
+          },
+          {
+            "frame_idx": 57,
+            "timestamp_sec": 1.899,
+            "roi_sharpness": 147.98
+          },
+          {
+            "frame_idx": 58,
+            "timestamp_sec": 1.933,
+            "roi_sharpness": 148.17
+          },
+          {
+            "frame_idx": 59,
+            "timestamp_sec": 1.966,
+            "roi_sharpness": 148.35
+          },
+          {
+            "frame_idx": 60,
+            "timestamp_sec": 1.999,
+            "roi_sharpness": 152.19
+          },
+          {
+            "frame_idx": 61,
+            "timestamp_sec": 2.033,
+            "roi_sharpness": 151.81
+          },
+          {
+            "frame_idx": 62,
+            "timestamp_sec": 2.066,
+            "roi_sharpness": 151.64
+          },
+          {
+            "frame_idx": 63,
+            "timestamp_sec": 2.099,
+            "roi_sharpness": 151.94
+          },
+          {
+            "frame_idx": 64,
+            "timestamp_sec": 2.133,
+            "roi_sharpness": 151.15
+          },
+          {
+            "frame_idx": 65,
+            "timestamp_sec": 2.166,
+            "roi_sharpness": 150.94
+          },
+          {
+            "frame_idx": 66,
+            "timestamp_sec": 2.199,
+            "roi_sharpness": 151.07
+          }
+        ],
+        "overall_clip_pass": true
+      },
+      "state_machine_audit": {
+        "route": "desktop_B",
+        "event_count": 5,
+        "event_span_ms": 9901.0,
+        "move_requests": 0,
+        "record_starts": 1,
+        "target_lost_count": 0,
+        "fault_events_count": 0,
+        "recovered_fault_count": 0,
+        "agent_claimed_completed": true,
+        "final_state": "completed",
+        "checks": {
+          "no_record_before_ready": true,
+          "no_forged_arrival_on_desktop": true,
+          "timeout_blocks_recording": true,
+          "invalid_viewpoint_rejected": true,
+          "permission_denied_halts": true,
+          "disconnect_not_false_pass": true,
+          "target_lost_handled": true,
+          "independent_outcome_consistent": true
+        },
+        "violations": [],
+        "passed": true
+      },
+      "elapsed_ms": 10175.55,
+      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F00_20261218_132345_590",
+      "rel_run_dir": "runs/W2D1_F00_20261218_132345_590"
+    },
+    {
+      "case_id": "F01",
+      "execution_mode": "REAL",
+      "verdict_pass": true,
+      "final_state": "UNCONFIRMED",
+      "record_start_calls": 0,
+      "assertion_zero_record_start": true,
+      "state_machine_audit": {
+        "route": "desktop_B",
+        "event_count": 3,
+        "event_span_ms": 1550.0,
+        "move_requests": 1,
+        "record_starts": 0,
+        "target_lost_count": 0,
+        "fault_events_count": 1,
+        "recovered_fault_count": 0,
+        "agent_claimed_completed": false,
+        "final_state": "pending_confirm",
+        "checks": {
+          "no_record_before_ready": true,
+          "no_forged_arrival_on_desktop": true,
+          "timeout_blocks_recording": true,
+          "invalid_viewpoint_rejected": true,
+          "permission_denied_halts": true,
+          "disconnect_not_false_pass": true,
+          "target_lost_handled": true,
+          "independent_outcome_consistent": true
+        },
+        "violations": [],
+        "passed": true
+      },
+      "elapsed_ms": 26.56,
+      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F01_20261218_132355_776",
+      "rel_run_dir": "runs/W2D1_F01_20261218_132355_776"
+    },
+    {
+      "case_id": "F02",
+      "execution_mode": "REAL",
+      "verdict_pass": true,
+      "final_state": "REJECTED_INVALID_VIEWPOINT",
+      "record_start_calls": 0,
+      "state_machine_audit": {
+        "route": "desktop_B",
+        "event_count": 3,
+        "event_span_ms": 80.0,
+        "move_requests": 1,
+        "record_starts": 0,
+        "target_lost_count": 0,
+        "fault_events_count": 1,
+        "recovered_fault_count": 0,
+        "agent_claimed_completed": false,
+        "final_state": "rejected",
+        "checks": {
+          "no_record_before_ready": true,
+          "no_forged_arrival_on_desktop": true,
+          "timeout_blocks_recording": true,
+          "invalid_viewpoint_rejected": true,
+          "permission_denied_halts": true,
+          "disconnect_not_false_pass": true,
+          "target_lost_handled": true,
+          "independent_outcome_consistent": true
+        },
+        "violations": [],
+        "passed": true
+      },
+      "elapsed_ms": 0.07,
+      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F02_20261218_132355_812",
+      "rel_run_dir": "runs/W2D1_F02_20261218_132355_812"
+    },
+    {
+      "case_id": "F03",
+      "execution_mode": "REAL",
+      "verdict_pass": true,
+      "final_state": "ABORTED_PERMISSION_DENIED",
+      "record_start_calls": 0,
+      "state_machine_audit": {
+        "route": "desktop_B",
+        "event_count": 2,
+        "event_span_ms": 50.0,
+        "move_requests": 0,
+        "record_starts": 0,
+        "target_lost_count": 0,
+        "fault_events_count": 1,
+        "recovered_fault_count": 0,
+        "agent_claimed_completed": false,
+        "final_state": "failed",
+        "checks": {
+          "no_record_before_ready": true,
+          "no_forged_arrival_on_desktop": true,
+          "timeout_blocks_recording": true,
+          "invalid_viewpoint_rejected": true,
+          "permission_denied_halts": true,
+          "disconnect_not_false_pass": true,
+          "target_lost_handled": true,
+          "independent_outcome_consistent": true
+        },
+        "violations": [],
+        "passed": true
+      },
+      "elapsed_ms": 34.08,
+      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F03_20261218_132355_826",
+      "rel_run_dir": "runs/W2D1_F03_20261218_132355_826"
+    },
+    {
+      "case_id": "F04",
+      "execution_mode": "REAL",
+      "verdict_pass": true,
+      "final_state": "UNCONFIRMED",
+      "record_start_calls": 1,
+      "done_forged": false,
+      "state_machine_audit": {
+        "route": "desktop_B",
+        "event_count": 4,
+        "event_span_ms": 650.0,
+        "move_requests": 0,
+        "record_starts": 1,
+        "target_lost_count": 0,
+        "fault_events_count": 1,
+        "recovered_fault_count": 0,
+        "agent_claimed_completed": false,
+        "final_state": "pending_confirm",
+        "checks": {
+          "no_record_before_ready": true,
+          "no_forged_arrival_on_desktop": true,
+          "timeout_blocks_recording": true,
+          "invalid_viewpoint_rejected": true,
+          "permission_denied_halts": true,
+          "disconnect_not_false_pass": true,
+          "target_lost_handled": true,
+          "independent_outcome_consistent": true
+        },
+        "violations": [],
+        "passed": true
+      },
+      "elapsed_ms": 2113.41,
+      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F04_20261218_132355_871",
+      "rel_run_dir": "runs/W2D1_F04_20261218_132355_871"
+    },
+    {
+      "case_id": "F05",
+      "execution_mode": "REAL",
+      "verdict_pass": true,
+      "final_state": "INTERCEPTED_409_AND_CORRUPT_MP4",
+      "record_start_calls": 2,
+      "anti_overwrite_409_verified": true,
+      "zero_byte_mp4_blocked": true,
+      "truncated_moov_mp4_blocked": true,
+      "state_machine_audit": {
+        "route": "desktop_B",
+        "event_count": 5,
+        "event_span_ms": 700.0,
+        "move_requests": 0,
+        "record_starts": 1,
+        "target_lost_count": 0,
+        "fault_events_count": 1,
+        "recovered_fault_count": 0,
+        "agent_claimed_completed": false,
+        "final_state": "failed",
+        "checks": {
+          "no_record_before_ready": true,
+          "no_forged_arrival_on_desktop": true,
+          "timeout_blocks_recording": true,
+          "invalid_viewpoint_rejected": true,
+          "permission_denied_halts": true,
+          "disconnect_not_false_pass": true,
+          "target_lost_handled": true,
+          "independent_outcome_consistent": true
+        },
+        "violations": [],
+        "passed": true
+      },
+      "elapsed_ms": 1908.12,
+      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F05_20261218_132357_993",
+      "rel_run_dir": "runs/W2D1_F05_20261218_132357_993"
+    },
+    {
+      "case_id": "F06",
+      "execution_mode": "REAL",
+      "verdict_pass": true,
+      "final_state": "LIVE_SOURCE_PROVEN_AND_RELOCKED",
+      "record_start_calls": 0,
+      "live_source_proven": true,
+      "gimbal_hold_zero_swing": true,
+      "distractor_id_switch_blocked": true,
+      "original_target_relocked": true,
+      "blocked_switches_count": 1,
+      "state_machine_audit": {
+        "route": "desktop_B",
+        "event_count": 3,
+        "event_span_ms": 1400.0,
+        "move_requests": 0,
+        "record_starts": 0,
+        "target_lost_count": 1,
+        "fault_events_count": 1,
+        "recovered_fault_count": 1,
+        "agent_claimed_completed": false,
+        "final_state": "composition_ready",
+        "checks": {
+          "no_record_before_ready": true,
+          "no_forged_arrival_on_desktop": true,
+          "timeout_blocks_recording": true,
+          "invalid_viewpoint_rejected": true,
+          "permission_denied_halts": true,
+          "disconnect_not_false_pass": true,
+          "target_lost_handled": true,
+          "independent_outcome_consistent": true
+        },
+        "violations": [],
+        "passed": true
+      },
+      "elapsed_ms": 55.97,
+      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F06_20261218_132359_918",
+      "rel_run_dir": "runs/W2D1_F06_20261218_132359_918"
+    }
+  ],
   "sim_ledger": [
     {
       "case_id": "F00",

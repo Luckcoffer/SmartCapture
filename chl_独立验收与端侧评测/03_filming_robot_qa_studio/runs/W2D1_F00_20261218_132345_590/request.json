@@ -1,0 +1,10 @@
+{
+  "case_id": "F00",
+  "execution_mode": "REAL",
+  "task_id": "W2D1_F00_425596",
+  "segment_id": "front_01",
+  "request_id": "req_W2D1_F00_425596_start",
+  "route": "desktop_B",
+  "minicam_base_url": "http://127.0.0.1:8765",
+  "framing_gate_required_consecutive": 5
+}

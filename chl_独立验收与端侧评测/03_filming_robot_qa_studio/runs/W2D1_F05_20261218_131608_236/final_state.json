@@ -1,0 +1,35 @@
+{
+  "case_id": "F05",
+  "execution_mode": "SIM",
+  "verdict_pass": true,
+  "final_state": "INTERCEPTED_409_AND_CORRUPT_MP4",
+  "record_start_calls": 2,
+  "anti_overwrite_409_verified": true,
+  "zero_byte_mp4_blocked": true,
+  "truncated_moov_mp4_blocked": true,
+  "state_machine_audit": {
+    "route": "desktop_B",
+    "event_count": 5,
+    "event_span_ms": 700.0,
+    "move_requests": 0,
+    "record_starts": 1,
+    "target_lost_count": 0,
+    "fault_events_count": 1,
+    "recovered_fault_count": 0,
+    "agent_claimed_completed": false,
+    "final_state": "failed",
+    "checks": {
+      "no_record_before_ready": true,
+      "no_forged_arrival_on_desktop": true,
+      "timeout_blocks_recording": true,
+      "invalid_viewpoint_rejected": true,
+      "permission_denied_halts": true,
+      "disconnect_not_false_pass": true,
+      "target_lost_handled": true,
+      "independent_outcome_consistent": true
+    },
+    "violations": [],
+    "passed": true
+  },
+  "elapsed_ms": 60.17
+}

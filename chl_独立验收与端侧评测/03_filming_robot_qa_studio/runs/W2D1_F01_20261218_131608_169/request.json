@@ -1,0 +1,86 @@
+{
+  "case_id": "F01",
+  "execution_mode": "SIM",
+  "task_id": "W2D1_F01_968175",
+  "fault_injected": "target_outside_central_60pct_until_timeout",
+  "framing_observations": [
+    {
+      "step": 1,
+      "timestamp_sec": 0.0,
+      "visible": true,
+      "nx": 0.09,
+      "ny": 0.14,
+      "in_box60": false,
+      "sharpness": 110.0,
+      "confidence": 0.88,
+      "consecutive_ok": 0,
+      "framing_ready": false,
+      "state": "WAITING_FRAMING"
+    },
+    {
+      "step": 2,
+      "timestamp_sec": 0.3,
+      "visible": true,
+      "nx": 0.09,
+      "ny": 0.14,
+      "in_box60": false,
+      "sharpness": 110.0,
+      "confidence": 0.88,
+      "consecutive_ok": 0,
+      "framing_ready": false,
+      "state": "WAITING_FRAMING"
+    },
+    {
+      "step": 3,
+      "timestamp_sec": 0.6,
+      "visible": true,
+      "nx": 0.09,
+      "ny": 0.14,
+      "in_box60": false,
+      "sharpness": 110.0,
+      "confidence": 0.88,
+      "consecutive_ok": 0,
+      "framing_ready": false,
+      "state": "WAITING_FRAMING"
+    },
+    {
+      "step": 4,
+      "timestamp_sec": 0.9,
+      "visible": true,
+      "nx": 0.09,
+      "ny": 0.14,
+      "in_box60": false,
+      "sharpness": 110.0,
+      "confidence": 0.88,
+      "consecutive_ok": 0,
+      "framing_ready": false,
+      "state": "WAITING_FRAMING"
+    },
+    {
+      "step": 5,
+      "timestamp_sec": 1.2,
+      "visible": true,
+      "nx": 0.09,
+      "ny": 0.14,
+      "in_box60": false,
+      "sharpness": 110.0,
+      "confidence": 0.88,
+      "consecutive_ok": 0,
+      "framing_ready": false,
+      "state": "WAITING_FRAMING"
+    },
+    {
+      "step": 6,
+      "timestamp_sec": 1.5,
+      "visible": true,
+      "nx": 0.09,
+      "ny": 0.14,
+      "in_box60": false,
+      "sharpness": 110.0,
+      "confidence": 0.88,
+      "consecutive_ok": 0,
+      "framing_ready": false,
+      "state": "WAITING_FRAMING"
+    }
+  ]
+}

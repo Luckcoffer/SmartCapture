@@ -1,0 +1,6 @@
+{
+  "case_id": "F03",
+  "execution_mode": "SIM",
+  "task_id": "W2D1_F03_968195",
+  "fault_injected": "camera_permission_revoked"
+}

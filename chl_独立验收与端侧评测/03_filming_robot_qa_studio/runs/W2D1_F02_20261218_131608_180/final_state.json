@@ -1,0 +1,32 @@
+{
+  "case_id": "F02",
+  "execution_mode": "SIM",
+  "verdict_pass": true,
+  "final_state": "REJECTED_INVALID_VIEWPOINT",
+  "record_start_calls": 0,
+  "state_machine_audit": {
+    "route": "desktop_B",
+    "event_count": 3,
+    "event_span_ms": 80.0,
+    "move_requests": 1,
+    "record_starts": 0,
+    "target_lost_count": 0,
+    "fault_events_count": 1,
+    "recovered_fault_count": 0,
+    "agent_claimed_completed": false,
+    "final_state": "rejected",
+    "checks": {
+      "no_record_before_ready": true,
+      "no_forged_arrival_on_desktop": true,
+      "timeout_blocks_recording": true,
+      "invalid_viewpoint_rejected": true,
+      "permission_denied_halts": true,
+      "disconnect_not_false_pass": true,
+      "target_lost_handled": true,
+      "independent_outcome_consistent": true
+    },
+    "violations": [],
+    "passed": true
+  },
+  "elapsed_ms": 0.05
+}
