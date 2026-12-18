@@ -1,0 +1,33 @@
+{
+  "case_id": "F04",
+  "execution_mode": "SIM",
+  "verdict_pass": true,
+  "final_state": "UNCONFIRMED",
+  "record_start_calls": 1,
+  "done_forged": false,
+  "state_machine_audit": {
+    "route": "desktop_B",
+    "event_count": 4,
+    "event_span_ms": 650.0,
+    "move_requests": 0,
+    "record_starts": 1,
+    "target_lost_count": 0,
+    "fault_events_count": 1,
+    "recovered_fault_count": 0,
+    "agent_claimed_completed": false,
+    "final_state": "pending_confirm",
+    "checks": {
+      "no_record_before_ready": true,
+      "no_forged_arrival_on_desktop": true,
+      "timeout_blocks_recording": true,
+      "invalid_viewpoint_rejected": true,
+      "permission_denied_halts": true,
+      "disconnect_not_false_pass": true,
+      "target_lost_handled": true,
+      "independent_outcome_consistent": true
+    },
+    "violations": [],
+    "passed": true
+  },
+  "elapsed_ms": 24.02
+}

@@ -1,0 +1,76 @@
+[
+  {
+    "timestamp_sec": 0.0,
+    "action": "verify_composition",
+    "state": "requested",
+    "meta": {
+      "view": "front_logo"
+    }
+  },
+  {
+    "timestamp_sec": 0.6,
+    "action": "verify_composition",
+    "state": "composition_ready",
+    "meta": {
+      "view": "front_logo",
+      "in_center_box": true
+    }
+  },
+  {
+    "timestamp_sec": 0.7,
+    "action": "record_clip",
+    "state": "recording",
+    "meta": {
+      "clip_id": "C01"
+    }
+  },
+  {
+    "timestamp_sec": 6.7,
+    "action": "stop_record",
+    "state": "stopped",
+    "meta": {
+      "clip_id": "C01"
+    }
+  },
+  {
+    "timestamp_sec": 7.1,
+    "action": "verify_composition",
+    "state": "composition_ready",
+    "meta": {
+      "view": "right_texture",
+      "in_center_box": false
+    }
+  },
+  {
+    "timestamp_sec": 7.2,
+    "action": "record_clip",
+    "state": "recording",
+    "meta": {
+      "clip_id": "C02"
+    }
+  },
+  {
+    "timestamp_sec": 13.2,
+    "action": "stop_record",
+    "state": "stopped",
+    "meta": {
+      "clip_id": "C02"
+    }
+  },
+  {
+    "timestamp_sec": 13.8,
+    "action": "fetch_clip",
+    "state": "completed",
+    "meta": {
+      "clips_verified": 2
+    }
+  },
+  {
+    "timestamp_sec": 15.0,
+    "action": "edit_clip",
+    "state": "completed",
+    "meta": {
+      "output": "final_output.mp4"
+    }
+  }
+]

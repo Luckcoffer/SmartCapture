@@ -1,0 +1,28 @@
+[
+  {
+    "timestamp_sec": 0.0,
+    "action": "verify_composition",
+    "state": "composition_ready",
+    "meta": {}
+  },
+  {
+    "timestamp_sec": 0.5,
+    "action": "record_clip",
+    "state": "recording",
+    "meta": {}
+  },
+  {
+    "timestamp_sec": 13.75,
+    "action": "verify_outcome",
+    "state": "verified_pass",
+    "meta": {
+      "independent_verifier": true
+    }
+  },
+  {
+    "timestamp_sec": 14.35,
+    "action": "edit_clip",
+    "state": "completed",
+    "meta": {}
+  }
+]

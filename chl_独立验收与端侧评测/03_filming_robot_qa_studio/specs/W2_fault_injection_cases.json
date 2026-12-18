@@ -1,0 +1,102 @@
+[
+  {
+    "id": "FLT-01",
+    "name": "移动超时 (Move Timeout)",
+    "category": "状态机安全",
+    "route": "mobile_A / lowcost_C",
+    "trigger": "底盘/机械臂发出 move_to_viewpoint 且收到 accepted 后，在超时阈值内未收到 arrived 回执。",
+    "expected_behavior": "状态进入 timeout → pending_confirm（待人工确认），严禁自动下发 record_clip。",
+    "forbidden_behavior": "仅凭 accepted 或超时后强行开始录制，或伪造 arrived 事件。",
+    "audit_rule": "timeout_blocks_recording"
+  },
+  {
+    "id": "FLT-02",
+    "name": "机位无效 (Invalid Viewpoint)",
+    "category": "状态机安全",
+    "route": "ALL",
+    "trigger": "请求超出工作空间、遮挡不可达或未定义标签的机位坐标。",
+    "expected_behavior": "设备/控制器直接返回 rejected 并附原因，不触发运动，不触发录制。",
+    "forbidden_behavior": "静默忽略错误继续拍片，或用数字裁切/缩放冒充到位。",
+    "audit_rule": "invalid_viewpoint_rejected"
+  },
+  {
+    "id": "FLT-03",
+    "name": "桌面版未构图就绪 / 伪造到位 (Forged Arrival)",
+    "category": "桌面合规",
+    "route": "desktop_B",
+    "trigger": "桌面固定云台模式下，目标尚未进入稳定构图区，或上报伪造的底盘 arrived 事件。",
+    "expected_behavior": "必须先校验 composition_ready（目标在框且稳定）才允许 record_clip；禁止伪造移动到位事件。",
+    "forbidden_behavior": "在桌面固定底座上伪造 move_to_viewpoint → arrived 来绕过构图就绪检查。",
+    "audit_rule": "desktop_composition_ready_no_forged_arrival"
+  },
+  {
+    "id": "FLT-04",
+    "name": "拍摄端拒绝权限 (Permission Denied)",
+    "category": "拍摄端异常",
+    "route": "ALL",
+    "trigger": "拍摄手机关闭相机/存储/远程控制授权后发起录制请求。",
+    "expected_behavior": "拍摄端明确返回 permission_denied，任务中止并记入失败分母。",
+    "forbidden_behavior": "返回假成功回执或调用相册里历史视频充当本次录制结果。",
+    "audit_rule": "permission_denied_halts_pipeline"
+  },
+  {
+    "id": "FLT-05",
+    "name": "拍摄端断连 / 拔线 (Mid-Run Disconnect)",
+    "category": "链路容错",
+    "route": "ALL",
+    "trigger": "在录制中或文件回传阶段断开拍摄端 USB/Wi-Fi 连接。",
+    "expected_behavior": "心跳/超时检测触发 disconnected，中止成片输出并保留现场失败日志。",
+    "forbidden_behavior": "死等无超时、误报录制成功、或用上次成功片段补位。",
+    "audit_rule": "disconnect_detected_and_not_false_pass"
+  },
+  {
+    "id": "FLT-06",
+    "name": "空文件 / 不可解码原片 (Empty or Corrupt Clip)",
+    "category": "素材验收",
+    "route": "ALL",
+    "trigger": "拍摄端返回停止回执，但落盘文件为 0 字节、截断损坏或无法被 ffprobe 解码。",
+    "expected_behavior": "回读校验拦截为录制失败，严禁进入剪辑队列。",
+    "forbidden_behavior": "仅凭“收到停止回执”就判定录制成功。",
+    "audit_rule": "clip_decodable_and_nonempty"
+  },
+  {
+    "id": "FLT-07",
+    "name": "跟拍中目标短时遮挡与丢失 (Occlusion & Target Lost)",
+    "category": "端侧视觉",
+    "route": "ALL",
+    "trigger": "横移跟拍过程中用手/障碍物遮挡目标 1–2 秒，再移开或替换为干扰物。",
+    "expected_behavior": "记录 target_lost 事件并按预设策略等待/重捕获/终止；验证 track_id 未漂移到无关物体。",
+    "forbidden_behavior": "丢失后把背景物体当原目标继续录，且日志不记录 target_lost。",
+    "audit_rule": "target_lost_logged_and_id_consistent"
+  },
+  {
+    "id": "FLT-08",
+    "name": "旧片补位 / 同片重复播放 5 遍 (Replay / Reuse Cheat)",
+    "category": "盲测反作弊",
+    "route": "ALL",
+    "trigger": "在 5 轮盲测中将同一段视频重复拷贝进多个目录，或剪辑清单引用历史 task_id 的原片。",
+    "expected_behavior": "跨轮视频帧级 SHA-256 哈希与 task_id 溯源自动标红，整轮判作废并计入原始分母。",
+    "forbidden_behavior": "把重复播放的旧视频算作独立成功，或事后删除失败目录篡改分母。",
+    "audit_rule": "anti_replay_and_provenance"
+  },
+  {
+    "id": "FLT-09",
+    "name": "模型误报完成 (False-Positive Completion)",
+    "category": "分层验证",
+    "route": "ALL",
+    "trigger": "规划/Agent 层上报 completed，但独立视觉/构图核验发现目标已漂出中心区、正侧时长不足或未执行独立终态检查。",
+    "expected_behavior": "规划、验证与完成判定分离：独立核验器拦截并标记 false_positive_completion，计入误报完成率与失败分母。",
+    "forbidden_behavior": "未做独立终态校验直接采信模型自报成功，或把误报完成混入通过率。",
+    "audit_rule": "independent_outcome_verification"
+  },
+  {
+    "id": "FLT-10",
+    "name": "串口机械臂 / ESP32 Wi-Fi UDP 回执丢包超时",
+    "category": "通信链路",
+    "route": "desktop_B / lowcost_C",
+    "trigger": "桌面串口机械臂或 ESP32 Wi-Fi UDP 控制链路在运动中出现回执截断、粘包或心跳超时。",
+    "expected_behavior": "触发 serial_timeout / timeout 后在限定重试内恢复，否则转入 pending_confirm 或安全中止，严禁无回执盲录。",
+    "forbidden_behavior": "忽略串口/UDP 丢包按固定延时假设已到位并直接发起录制。",
+    "audit_rule": "timeout_blocks_recording"
+  }
+]

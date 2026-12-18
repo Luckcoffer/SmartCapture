@@ -1,0 +1,43 @@
+{
+  "timeout_gate_receipt": {
+    "framing_ready": false,
+    "state": "UNCONFIRMED_TIMEOUT",
+    "consecutive_ok": 0,
+    "required_consecutive": 5,
+    "total_evaluated": 6
+  },
+  "blocked_start_receipt": {
+    "ok": false,
+    "blocked_pre_gate": true,
+    "record_start_sent": false,
+    "state": "UNCONFIRMED",
+    "error_code": "FRAMING_NOT_READY",
+    "reason": "Desktop route blocks /v1/record/start until target stabilizes in central 60% box (current gate state: UNCONFIRMED_TIMEOUT)."
+  },
+  "device_status_after": {
+    "ok": true,
+    "http_status": 200,
+    "latency_ms": 19.87,
+    "headers": {
+      "server": "BaseHTTP/0.6 Python/3.14.7",
+      "date": "Fri, 18 Dec 2026 01:34:52 GMT",
+      "content-type": "application/json; charset=utf-8",
+      "content-length": "417"
+    },
+    "data": {
+      "state": "IDLE",
+      "active_record": null,
+      "last_receipt": {
+        "task_id": "W2D1_F00_691717",
+        "segment_id": "front_01",
+        "request_id": "req_W2D1_F00_691717_stop",
+        "state": "DONE",
+        "finalize_ok": true,
+        "size_bytes": 120365,
+        "duration_ms": 2200,
+        "sha256": "24f6b3097a92201b1ad969ef256296aa94794dbf194b015a6a7a3e80f31d8fa7",
+        "path": "C:\\Users\\Charl\\AppData\\Local\\Temp\\minicam_sim_tkqnvsch\\W2D1_F00_691717_front_01.mp4"
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Vite
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Large generated binary media & local ONNX cache (keep JSON summaries & tiny test fixtures only)
+models_cache/
+sample_runs/blind_test_rounds/**/*.mp4
+sample_runs/strategy_comparison/**/*.mp4
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log

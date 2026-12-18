@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>具身智能拍片机器人 · 独立验收与对照评测工作台</title>
+    <meta
+      name="description"
+      content="具身智能拍片机器人全流程独立验收与对照评测工作台：正侧机位与 60%×60% 中心区构图验收、连续清晰度评估、Agent 状态机故障注入审计、三方案同样本对照与 5 轮换盒盲测反重放控制台。"
+    />
+    <meta name="theme-color" content="#ECE4D2" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('filming-qa-studio-theme-v1');
+          var theme =
+            saved === 'light' || saved === 'dark'
+              ? saved
+              : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+                ? 'dark'
+                : 'light';
+          document.documentElement.setAttribute('data-theme', theme);
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

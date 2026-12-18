@@ -1,0 +1,19 @@
+{
+  "task_id": "20261222_B_CMP_SIM02",
+  "route": "desktop_B",
+  "strategy": "hierarchical_vlm_agent",
+  "product_box_id": "PUBLIC-SAMPLE-A",
+  "execution_mode": "simulation",
+  "capture_source": "sim_camera",
+  "compute_device": "edge_box",
+  "compute_device_model": "Virtual Sim Host",
+  "actuator_type": "sim_arm",
+  "comm_link": "sim_bus",
+  "manual_intervention": false,
+  "manual_edit_or_hold": false,
+  "digital_zoom_ratio": 1.0,
+  "model_claimed_success": true,
+  "end_to_end_latency_ms": 10450.0,
+  "inference_latency_ms_p50": 11.2,
+  "inference_latency_ms_p95": 16.5
+}

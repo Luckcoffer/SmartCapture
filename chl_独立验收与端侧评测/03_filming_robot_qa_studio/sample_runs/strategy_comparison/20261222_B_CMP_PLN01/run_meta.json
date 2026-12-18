@@ -1,0 +1,19 @@
+{
+  "task_id": "20261222_B_CMP_PLN01",
+  "route": "desktop_B",
+  "strategy": "candidate_planning",
+  "product_box_id": "PUBLIC-SAMPLE-A",
+  "execution_mode": "real_device",
+  "capture_source": "smartphone_camera",
+  "compute_device": "qualcomm_mobile",
+  "compute_device_model": "Snapdragon 888 (8+128)",
+  "actuator_type": "desktop_6dof_arm",
+  "comm_link": "wifi_http_udp",
+  "manual_intervention": false,
+  "manual_edit_or_hold": false,
+  "digital_zoom_ratio": 1.0,
+  "model_claimed_success": true,
+  "end_to_end_latency_ms": 15450.0,
+  "inference_latency_ms_p50": 19.4,
+  "inference_latency_ms_p95": 28.5
+}

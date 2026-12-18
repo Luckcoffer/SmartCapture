@@ -1,0 +1,36 @@
+[
+  {
+    "timestamp_sec": 0.0,
+    "action": "verify_composition",
+    "state": "composition_ready",
+    "meta": {}
+  },
+  {
+    "timestamp_sec": 0.5,
+    "action": "record_clip",
+    "state": "recording",
+    "meta": {}
+  },
+  {
+    "timestamp_sec": 4.5,
+    "action": "verify_composition",
+    "state": "target_lost",
+    "meta": {
+      "policy": "wait_recover"
+    }
+  },
+  {
+    "timestamp_sec": 15.4,
+    "action": "verify_outcome",
+    "state": "verified_fail",
+    "meta": {
+      "reason": "tracker_id_switched_to_background_distractor"
+    }
+  },
+  {
+    "timestamp_sec": 16.2,
+    "action": "edit_clip",
+    "state": "completed",
+    "meta": {}
+  }
+]

@@ -1,0 +1,73 @@
+{
+  "uncovered_preview_inspection": {
+    "decodable": true,
+    "width": 320,
+    "height": 240,
+    "contract_expected_size": "640x360",
+    "matches_contract_640x360": false,
+    "mean_luminance": 213.77,
+    "std_luminance": 37.26,
+    "entropy_bits": 1.171,
+    "sharpness": 890.75,
+    "lens_covered": false,
+    "target_visible": true,
+    "center_nx": 0.5028,
+    "center_ny": 0.5183,
+    "in_center_60x60": true,
+    "overexposed_ratio": 0.0684,
+    "frame_sha256_short": "7dba1bec668ee50c"
+  },
+  "covered_preview_inspection": {
+    "decodable": true,
+    "width": 320,
+    "height": 240,
+    "contract_expected_size": "640x360",
+    "matches_contract_640x360": false,
+    "mean_luminance": 5.99,
+    "std_luminance": 0.89,
+    "entropy_bits": 1.878,
+    "sharpness": 5.06,
+    "lens_covered": true,
+    "target_visible": false,
+    "center_nx": 0.5,
+    "center_ny": 0.5,
+    "in_center_60x60": false,
+    "overexposed_ratio": 0.0,
+    "frame_sha256_short": "d3945754747e06d7"
+  },
+  "occlusion_hold_decision": {
+    "state": "OCCLUDED_HOLD",
+    "accepted_target": false,
+    "cosine_similarity": 0.0,
+    "servo_cmd": {
+      "yaw_delta_deg": 0.0,
+      "pitch_delta_deg": 0.0,
+      "hold": true
+    },
+    "reason": "Target occluded or confidence below gate; gimbal holds position."
+  },
+  "distractor_cup_rejection": {
+    "state": "OCCLUDED_HOLD",
+    "accepted_target": false,
+    "id_switch_blocked": true,
+    "cosine_similarity": 0.4837,
+    "servo_cmd": {
+      "yaw_delta_deg": 0.0,
+      "pitch_delta_deg": 0.0,
+      "hold": true
+    },
+    "reason": "Candidate appearance similarity 0.484 < 0.82; rejected distractor object switch."
+  },
+  "original_box_relock": {
+    "state": "TRACKING",
+    "accepted_target": true,
+    "id_switch_blocked": false,
+    "relocked_from_occlusion": true,
+    "cosine_similarity": 1.0,
+    "servo_cmd": {
+      "yaw_delta_deg": 0.0,
+      "pitch_delta_deg": 0.0,
+      "hold": false
+    }
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "task_id": "20261222_B_CMP_IND01",
+  "output_path": "final_output.mp4",
+  "clips": [
+    {
+      "clip_id": "20261222_B_CMP_IND01_F",
+      "source_task_id": "20261222_B_CMP_IND01",
+      "source_file": "raw_clips/20261222_B_CMP_IND01_front.mp4",
+      "view_role": "front_logo",
+      "start_sec": 0.0,
+      "end_sec": 6.0,
+      "reason": "Front benchmark segment"
+    },
+    {
+      "clip_id": "20261222_B_CMP_IND01_S",
+      "source_task_id": "20261222_B_CMP_IND01",
+      "source_file": "raw_clips/20261222_B_CMP_IND01_side.mp4",
+      "view_role": "right_texture",
+      "start_sec": 0.0,
+      "end_sec": 6.0,
+      "reason": "Right texture benchmark segment"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "case_id": "F06",
+  "execution_mode": "SIM",
+  "task_id": "W2D1_F06_692693",
+  "subchecks": [
+    "3.2-02_lens_cover_live_feed_proof",
+    "7.1_occlusion_gimbal_hold_zero_swing",
+    "7.1_distractor_cup_anti_id_switch",
+    "7.1_original_box_appearance_relock"
+  ]
+}
