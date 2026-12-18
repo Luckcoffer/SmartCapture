@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-18T09:34:53+08:00",
+  "generated_at": "2026-12-18T13:16:08+08:00",
   "day_tag": "W2D1",
   "last_run_mode": "SIM",
   "qa_studio_port": 8788,
@@ -419,7 +419,7 @@
       "state_machine_audit": {
         "route": "desktop_B",
         "event_count": 5,
-        "event_span_ms": 717.0,
+        "event_span_ms": 877.0,
         "move_requests": 0,
         "record_starts": 1,
         "target_lost_count": 0,
@@ -440,9 +440,9 @@
         "violations": [],
         "passed": true
       },
-      "elapsed_ms": 786.03,
-      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F00_20261218_093451_710",
-      "rel_run_dir": "runs/W2D1_F00_20261218_093451_710"
+      "elapsed_ms": 934.32,
+      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F00_20261218_131607_223",
+      "rel_run_dir": "runs/W2D1_F00_20261218_131607_223"
     },
     {
       "case_id": "F01",
@@ -475,9 +475,9 @@
         "violations": [],
         "passed": true
       },
-      "elapsed_ms": 20.45,
-      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F01_20261218_093452_506",
-      "rel_run_dir": "runs/W2D1_F01_20261218_093452_506"
+      "elapsed_ms": 1.88,
+      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F01_20261218_131608_169",
+      "rel_run_dir": "runs/W2D1_F01_20261218_131608_169"
     },
     {
       "case_id": "F02",
@@ -509,9 +509,9 @@
         "violations": [],
         "passed": true
       },
-      "elapsed_ms": 0.03,
-      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F02_20261218_093452_536",
-      "rel_run_dir": "runs/W2D1_F02_20261218_093452_536"
+      "elapsed_ms": 0.05,
+      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F02_20261218_131608_180",
+      "rel_run_dir": "runs/W2D1_F02_20261218_131608_180"
     },
     {
       "case_id": "F03",
@@ -543,9 +543,9 @@
         "violations": [],
         "passed": true
       },
-      "elapsed_ms": 31.09,
-      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F03_20261218_093452_544",
-      "rel_run_dir": "runs/W2D1_F03_20261218_093452_544"
+      "elapsed_ms": 23.59,
+      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F03_20261218_131608_189",
+      "rel_run_dir": "runs/W2D1_F03_20261218_131608_189"
     },
     {
       "case_id": "F04",
@@ -578,9 +578,9 @@
         "violations": [],
         "passed": true
       },
-      "elapsed_ms": 24.02,
-      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F04_20261218_093452_582",
-      "rel_run_dir": "runs/W2D1_F04_20261218_093452_582"
+      "elapsed_ms": 6.04,
+      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F04_20261218_131608_221",
+      "rel_run_dir": "runs/W2D1_F04_20261218_131608_221"
     },
     {
       "case_id": "F05",
@@ -615,9 +615,9 @@
         "violations": [],
         "passed": true
       },
-      "elapsed_ms": 64.06,
-      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F05_20261218_093452_615",
-      "rel_run_dir": "runs/W2D1_F05_20261218_093452_615"
+      "elapsed_ms": 60.17,
+      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F05_20261218_131608_236",
+      "rel_run_dir": "runs/W2D1_F05_20261218_131608_236"
     },
     {
       "case_id": "F06",
@@ -654,9 +654,9 @@
         "violations": [],
         "passed": true
       },
-      "elapsed_ms": 30.35,
-      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F06_20261218_093452_687",
-      "rel_run_dir": "runs/W2D1_F06_20261218_093452_687"
+      "elapsed_ms": 35.1,
+      "run_dir": "C:\\Users\\Charl\\Desktop\\05_Coursework\\Sophomore_Fall\\Feichu_Tech\\第一周\\工程代码\\filming-robot-qa-studio\\runs\\W2D1_F06_20261218_131608_304",
+      "rel_run_dir": "runs/W2D1_F06_20261218_131608_304"
     }
   ]
 }

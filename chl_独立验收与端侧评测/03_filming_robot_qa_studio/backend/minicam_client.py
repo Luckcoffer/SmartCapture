@@ -482,7 +482,7 @@ class MiniCamClient:
                     ),
                 }
 
-        # Pre-check device health permissions if available
+        # Pre-check device health permissions (`MiniCam.apk` uses singular `permission: {camera: bool, audio: "not_requested"}`)
         health = self.get_health()
         if not health.get("ok"):
             return {
@@ -493,8 +493,8 @@ class MiniCamClient:
                 "health_response": health,
             }
         hdata = health.get("data") or {}
-        perms = hdata.get("permissions") or {}
-        if perms and (not perms.get("camera", True) or not perms.get("storage", True)):
+        perm_obj = hdata.get("permission") or hdata.get("permissions") or {}
+        if perm_obj and (not perm_obj.get("camera", True) or not perm_obj.get("storage", True)):
             return {
                 "ok": False,
                 "record_start_sent": False,
@@ -502,24 +502,44 @@ class MiniCamClient:
                 "error_code": "PERMISSION_DENIED",
                 "health_response": hdata,
             }
+        free_bytes = hdata.get("storage_free_bytes")
+        if isinstance(free_bytes, (int, float)) and free_bytes < 50 * 1024 * 1024:
+            return {
+                "ok": False,
+                "record_start_sent": False,
+                "state": "ABORTED_STORAGE_LOW",
+                "error_code": "STORAGE_LOW",
+                "health_response": hdata,
+            }
 
         self.record_start_calls += 1
+        precond_str = (
+            f"{route}:framing_ready:consecutive={framing_gate.consecutive_ok}"
+            if framing_gate is not None
+            else f"{route}:manual_or_mobile"
+        )
         payload = {
+            "request_id": request_id,
             "task_id": task_id,
             "segment_id": segment_id,
-            "request_id": request_id,
-            "view_role": (viewpoint_params or {}).get("view_role", "front_logo"),
+            "max_duration_ms": int((viewpoint_params or {}).get("max_duration_ms", 20000)),
+            "precondition": precond_str,
         }
         res = self._http_call("POST", "/v1/record/start", json_body=payload)
         res["record_start_sent"] = True
-        if res.get("http_status") == 409:
+        rdata = res.get("data") or {}
+        fail_reason = str(rdata.get("fail_reason") or rdata.get("error") or "").strip()
+        if res.get("http_status") == 409 or fail_reason == "SEGMENT_EXISTS":
             res["state"] = "ABORTED_409_SEGMENT_EXISTS"
             res["error_code"] = "SEGMENT_EXISTS"
-        elif res.get("http_status") == 403:
+        elif res.get("http_status") == 403 or fail_reason == "PERMISSION_DENIED":
             res["state"] = "ABORTED_PERMISSION_DENIED"
             res["error_code"] = "PERMISSION_DENIED"
-        elif res.get("ok"):
-            res["state"] = str((res.get("data") or {}).get("state", "RECORDING"))
+        elif fail_reason in ("STORAGE_LOW", "CAMERA_NOT_BOUND", "ALREADY_RECORDING", "INVALID_ARG"):
+            res["state"] = f"ABORTED_{fail_reason}"
+            res["error_code"] = fail_reason
+        elif res.get("ok") and rdata.get("accepted", True):
+            res["state"] = str(rdata.get("state", "RECORDING"))
         else:
             res["state"] = "UNCONFIRMED" if res.get("network_disconnected") else "START_FAILED"
         return res
@@ -546,9 +566,15 @@ class MiniCamClient:
 
         d = res.get("data") or {}
         reported_state = str(d.get("state", "UNKNOWN"))
-        finalize_ok = bool(d.get("finalize_ok", reported_state == "DONE"))
-        size_bytes = int(d.get("size_bytes", 0))
-        duration_ms = int(d.get("duration_ms", 0))
+        file_obj = d.get("file") if isinstance(d.get("file"), dict) else {}
+        rec_obj = d.get("recorder") if isinstance(d.get("recorder"), dict) else {}
+
+        # Support `MiniCam.apk` (`recorder-receipt/1.0` nested `file` + `recorder`) & flat schema fallback
+        finalize_err = int(rec_obj.get("finalize_error_code", 0) or 0)
+        decodable_flag = bool(file_obj.get("decodable", d.get("finalize_ok", reported_state == "DONE")))
+        finalize_ok = bool(finalize_err == 0 and decodable_flag)
+        size_bytes = int(file_obj.get("size_bytes", rec_obj.get("bytes", d.get("size_bytes", 0))) or 0)
+        duration_ms = int(file_obj.get("duration_ms", rec_obj.get("duration_ms", d.get("duration_ms", 0))) or 0)
         three_cond_ok = bool(reported_state == "DONE" and finalize_ok and size_bytes > 0 and duration_ms > 0)
 
         res["state"] = "DONE" if three_cond_ok else ("FAILED_INCOMPLETE_DONE" if reported_state == "DONE" else reported_state)
@@ -612,8 +638,9 @@ class MiniCamClient:
             "decode_audit": decode_report,
         }
 
-    def get_events(self, limit: int = 50) -> Dict[str, Any]:
-        return self._http_call("GET", f"/v1/events?limit={int(limit)}")
+    def get_events(self, tail: int = 50, limit: Optional[int] = None) -> Dict[str, Any]:
+        n = int(limit if limit is not None else tail)
+        return self._http_call("GET", f"/v1/events?tail={n}")
 
 
 # ---------------------------------------------------------------------------
@@ -799,24 +826,39 @@ class MiniCamSimServer:
                 if parsed.path == "/v1/health":
                     with sim.lock:
                         pw, ph = sim.preview_size
+                        now_ep = int(time.time() * 1000)
+                        now_mo = int(time.monotonic() * 1000)
                         self._send_json(
                             200,
                             {
                                 "ok": sim.camera_permission and sim.storage_permission,
-                                "app": "MiniCam",
-                                "package": "com.recorder.minicam",
-                                "app_version": "0.2.0-sim",
-                                "contract_version": "1.0",
-                                "device_model": "MiniCam-Sim (Xiaomi 9 parity)",
-                                "sdk_int": 30,
-                                "permissions": {
-                                    "camera": sim.camera_permission,
-                                    "storage": sim.storage_permission,
-                                    "audio": True,
+                                "device": {
+                                    "brand": "XIAOMI",
+                                    "model": "MiniCam-Sim (MI 9 parity)",
+                                    "android": "11",
+                                    "sdk": 30,
+                                    "rom": "MIUI-Sim",
                                 },
-                                "camera_ready": sim.camera_permission,
-                                "storage_free_mb": 12480,
-                                "preview_size": f"{pw}x{ph}",
+                                "app": {
+                                    "version": "0.2.0",
+                                    "interface_version": "1.0",
+                                    "receipt_schema": "recorder-receipt/1.0",
+                                },
+                                "camera": {
+                                    "id": "0",
+                                    "facing": "back",
+                                    "bound": sim.camera_permission,
+                                    "preview": f"{pw}x{ph}",
+                                },
+                                "permission": {
+                                    "camera": sim.camera_permission,
+                                    "audio": "not_requested",
+                                },
+                                "state": sim.state,
+                                "ip": sim.host,
+                                "port": sim.bound_port,
+                                "storage_free_bytes": 12480 * 1024 * 1024 if sim.storage_permission else 0,
+                                "clock": {"epoch_ms": now_ep, "mono_ms": now_mo},
                             },
                         )
                     return
@@ -828,8 +870,12 @@ class MiniCamSimServer:
                             200,
                             {
                                 "state": sim.state,
-                                "active_record": sim.active_record,
+                                "current": sim.active_record,
                                 "last_receipt": last_seg,
+                                "permission": {"camera": sim.camera_permission},
+                                "storage_free_bytes": 12480 * 1024 * 1024,
+                                "now_epoch_ms": int(time.time() * 1000),
+                                "now_mono_ms": int(time.monotonic() * 1000),
                             },
                         )
                     return
@@ -837,18 +883,30 @@ class MiniCamSimServer:
                 if parsed.path == "/v1/preview.jpg":
                     with sim.lock:
                         if not sim.camera_permission:
-                            self._send_json(403, {"error": "PERMISSION_DENIED", "detail": "Camera permission revoked"})
+                            self._send_json(
+                                403,
+                                {
+                                    "receipt_schema": "recorder-receipt/1.0",
+                                    "accepted": False,
+                                    "state": sim.state,
+                                    "fail_reason": "PERMISSION_DENIED",
+                                },
+                            )
                             return
                         pw, ph = sim.preview_size
                         covered = sim.lens_covered
+                        seq_no = len(sim.events) + 1
                     frm = synthesize_product_box_frame(pw, ph, lens_covered=covered, frame_idx=int(time.time() * 10))
                     ok, enc = cv2.imencode(".jpg", frm, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
                     raw = enc.tobytes() if ok else b""
                     self.send_response(200)
                     self.send_header("Content-Type", "image/jpeg")
                     self.send_header("Content-Length", str(len(raw)))
-                    self.send_header("X-Preview-Width", str(pw))
-                    self.send_header("X-Preview-Height", str(ph))
+                    self.send_header("X-Frame-Mono-Ms", str(int(time.monotonic() * 1000)))
+                    self.send_header("X-Frame-Epoch-Ms", str(int(time.time() * 1000)))
+                    self.send_header("X-Frame-Width", str(pw))
+                    self.send_header("X-Frame-Height", str(ph))
+                    self.send_header("X-Frame-Seq", str(seq_no))
                     self.end_headers()
                     self.wfile.write(raw)
                     return
@@ -875,12 +933,12 @@ class MiniCamSimServer:
                     return
 
                 if parsed.path == "/v1/events":
-                    limit = int(qs.get("limit", ["50"])[0])
+                    tail_n = int(qs.get("tail", qs.get("limit", ["200"]))[0])
                     with sim.lock:
-                        tail = sim.events[-limit:]
+                        tail = sim.events[-tail_n:]
                     jsonl = "\n".join(json.dumps(e, ensure_ascii=False) for e in tail).encode("utf-8")
                     self.send_response(200)
-                    self.send_header("Content-Type", "application/x-ndjson; charset=utf-8")
+                    self.send_header("Content-Type", "text/plain; charset=utf-8")
                     self.send_header("Content-Length", str(len(jsonl)))
                     self.end_headers()
                     self.wfile.write(jsonl)
@@ -901,14 +959,19 @@ class MiniCamSimServer:
 
                     with sim.lock:
                         if not sim.camera_permission or not sim.storage_permission:
-                            sim.state = "ERROR"
-                            sim._log_event("start_rejected_permission", task_id=task_id, segment_id=segment_id)
+                            sim.state = "FAILED"
+                            sim._log_event("START_REJECTED", task_id=task_id, segment_id=segment_id, detail="PERMISSION_DENIED")
                             self._send_json(
                                 403,
                                 {
-                                    "error": "PERMISSION_DENIED",
+                                    "receipt_schema": "recorder-receipt/1.0",
+                                    "accepted": False,
                                     "state": "FAILED",
-                                    "detail": "Camera or storage permission denied on device",
+                                    "fail_reason": "PERMISSION_DENIED",
+                                    "request_id": request_id,
+                                    "task_id": task_id,
+                                    "segment_id": segment_id,
+                                    "now_epoch_ms": int(time.time() * 1000),
                                 },
                             )
                             return
@@ -924,33 +987,49 @@ class MiniCamSimServer:
                         if seg_key in sim.segments or (
                             sim.active_record and sim.active_record.get("seg_key") == seg_key
                         ):
-                            sim._log_event("start_409_segment_exists", task_id=task_id, segment_id=segment_id)
+                            sim._log_event("START_REJECTED", task_id=task_id, segment_id=segment_id, detail="SEGMENT_EXISTS")
                             self._send_json(
                                 409,
                                 {
-                                    "error": "SEGMENT_EXISTS",
+                                    "receipt_schema": "recorder-receipt/1.0",
+                                    "accepted": False,
                                     "state": sim.state,
+                                    "fail_reason": "SEGMENT_EXISTS",
+                                    "request_id": request_id,
                                     "task_id": task_id,
                                     "segment_id": segment_id,
-                                    "detail": "Refusing to overwrite existing segment evidence.",
+                                    "now_epoch_ms": int(time.time() * 1000),
                                 },
                             )
                             return
 
+                        now_ep = int(time.time() * 1000)
+                        now_mo = int(time.monotonic() * 1000)
                         sim.state = "RECORDING"
                         receipt = {
-                            "ok": True,
-                            "state": "RECORDING",
-                            "accepted_not_done": True,
+                            "receipt_schema": "recorder-receipt/1.0",
+                            "receipt_type": "start",
+                            "request_id": request_id,
                             "task_id": task_id,
                             "segment_id": segment_id,
-                            "request_id": request_id,
-                            "started_at_ms": int(time.time() * 1000),
+                            "accepted": True,
+                            "state": "RECORDING",
+                            "fail_reason": None,
+                            "recv_epoch_ms": now_ep,
+                            "recv_mono_ms": now_mo,
+                            "recording_started_epoch_ms": now_ep + 6,
+                            "recording_started_mono_ms": now_mo + 6,
+                            "start_to_recording_ms": 6,
+                            "max_duration_ms": int(body.get("max_duration_ms", 20000)),
+                            "auto_stopped": False,
+                            "precondition": body.get("precondition", ""),
+                            "file": {"name": f"{task_id}__{segment_id}.mp4", "dir": "clips/"},
+                            "app": {"version": "0.2.0", "interface_version": "1.0"},
                         }
                         sim.active_record = {**receipt, "seg_key": seg_key}
                         if request_id:
                             sim.idempotent_requests[request_id] = receipt
-                        sim._log_event("record_started", task_id=task_id, segment_id=segment_id, request_id=request_id)
+                        sim._log_event("REC_START", task_id=task_id, segment_id=segment_id, request_id=request_id)
                         self._send_json(200, receipt)
                     return
 
@@ -985,30 +1064,56 @@ class MiniCamSimServer:
                     )
 
                     with sim.lock:
-                        finalize_ok = corrupt_mode == "none"
-                        done_ok = finalize_ok and clip_meta["size_bytes"] > 0 and clip_meta["duration_ms"] > 0
-                        sim.state = "DONE" if done_ok else "DONE"  # Even if buggy firmware reports DONE on bad file, client pull+decode catches it!
+                        now_ep = int(time.time() * 1000)
+                        now_mo = int(time.monotonic() * 1000)
+                        decodable_ok = clip_meta["size_bytes"] > 0 and corrupt_mode == "none"
+                        sim.state = "IDLE"
                         seg_record = {
+                            "receipt_schema": "recorder-receipt/1.0",
+                            "receipt_type": "stop",
+                            "request_id": request_id,
                             "task_id": task_id,
                             "segment_id": segment_id,
-                            "request_id": request_id,
+                            "accepted": True,
                             "state": "DONE" if clip_meta["size_bytes"] > 0 else "FAILED",
-                            "finalize_ok": clip_meta["size_bytes"] > 0,
-                            "size_bytes": clip_meta["size_bytes"],
-                            "duration_ms": clip_meta["duration_ms"],
+                            "fail_reason": None if clip_meta["size_bytes"] > 0 else "FILE_MISSING_OR_EMPTY",
+                            "stop_to_done_ms": 185,
+                            "auto_stopped": False,
+                            "recorder": {
+                                "duration_ms": clip_meta["duration_ms"],
+                                "bytes": clip_meta["size_bytes"],
+                                "finalize_error_code": 0 if clip_meta["size_bytes"] > 0 else 1,
+                            },
+                            "file": {
+                                "name": f"{task_id}__{segment_id}.mp4",
+                                "dir": "clips/",
+                                "path": f"clips/{task_id}__{segment_id}.mp4",
+                                "size_bytes": clip_meta["size_bytes"],
+                                "sha256": clip_meta["sha256"],
+                                "duration_ms": clip_meta["duration_ms"],
+                                "decodable": clip_meta["size_bytes"] > 0,
+                                "mtime_epoch_ms": now_ep,
+                            },
+                            "app": {"version": "0.2.0", "interface_version": "1.0"},
+                            # Convenience internal fields for /v1/file simulator handler
                             "sha256": clip_meta["sha256"],
+                            "duration_ms": clip_meta["duration_ms"],
+                            "size_bytes": clip_meta["size_bytes"],
                             "path": mp4_path,
                         }
                         sim.segments[seg_key] = seg_record
                         sim.active_record = None
                         sim._log_event(
-                            "record_finalized",
+                            "REC_FINALIZE",
                             task_id=task_id,
                             segment_id=segment_id,
                             size_bytes=clip_meta["size_bytes"],
                             sha256=clip_meta["sha256"],
+                            decodable=decodable_ok,
                         )
-                        resp_payload = {k: v for k, v in seg_record.items() if k != "path"}
+                        resp_payload = {
+                            k: v for k, v in seg_record.items() if k not in ("path", "sha256", "duration_ms", "size_bytes")
+                        }
                         self._send_json(200, resp_payload)
                     return
 
