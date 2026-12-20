@@ -13,10 +13,11 @@
 | 文件 | 作用 |
 |---|---|
 | `minicam_lib.py` | 通信库：HTTP 客户端、超时/断连判定、幂等重试、状态对账、原片校验、证据落盘、`record_clip`/`watch`/`observe`/`iter_frames` |
-| `minicam.py` | 命令行入口：`health` `status` `preview` `events` `start` `stop` `fetch` `record` `watch` `observe` |
+| `minicam.py` | 命令行入口：`health` `status` `preview` `events` `start` `stop` `fetch` `record` `watch` `observe` `live` |
 | `mock_minicam.py` | 本地模拟拍摄端（假 MP4），用于 `selftest.py` 和没有手机时的离线联调 |
-| `selftest.py` | 17 个协议用例（正常、拒绝、超时、断连、文件校验、连续取帧、断连检测等），不需要手机 |
+| `selftest.py` | 18 个协议用例（正常、拒绝、超时、断连、文件校验、连续取帧、断连检测、实时预览服务等），不需要手机 |
 | `frames_example.py` | 连续帧消费示例：识别/置信度/门控同学从这里接入 |
+| `liveview.py` | 本地实时预览网页服务：`live` 子命令用，把拍摄端连续帧转给浏览器看 |
 
 ## 一、Termux 上准备
 
@@ -78,7 +79,7 @@ python minicam.py preview            # 存 preview.jpg + 帧头信息（seq/时�
 python selftest.py
 ```
 
-预期最后一行 `RESULT passed=17 failed=0`。它验证的是通信/状态机/校验逻辑，Mock 的 mp4 是假文件（所以 selftest 对 Mock 强制关闭 ffprobe 真解码校验），不能当验收原片。真机 `minicam.py record` 默认会在装了 `ffprobe` 时做真实解码校验。
+预期最后一行 `RESULT passed=18 failed=0`。它验证的是通信/状态机/校验逻辑，Mock 的 mp4 是假文件（所以 selftest 对 Mock 强制关闭 ffprobe 真解码校验），不能当验收原片。真机 `minicam.py record` 默认会在装了 `ffprobe` 时做真实解码校验。
 
 ### 录一条并取回原片
 
@@ -142,6 +143,23 @@ for frame in iter_frames(client, duration_s=30):
 
 示例见 `frames_example.py`。`rotation` 表示展示前要顺时针旋转多少度，交给识别模块自行处理。
 
+### 实时查看画面：`live`（计算端手机浏览器看直播）
+
+```sh
+python minicam.py --host 10.185.248.58 live --http-port 8080
+```
+
+然后：
+
+- **计算端手机**浏览器打开 `http://127.0.0.1:8080/`；
+- 同一局域网的**电脑/其他手机**打开 `http://<计算端IP>:8080/`（服务默认监听 `0.0.0.0`，无鉴权，仅限可信局域网）；
+- 如果计算端手机 Termux 做了 `adb forward tcp:8080 tcp:8080`，电脑也能用 `http://127.0.0.1:8080/` 看；
+- 加 `--open` 会尝试用 `termux-open-url` 直接在弹出的浏览器打开（需系统支持）。
+
+页面会显示连续画面，并按 `X-Frame-Rotation` 自动旋转；顶部状态栏显示相机在线/异常、`seq`、分辨率、帧率、帧龄。
+`live` 的本地接口：`/`（页面）、`/frame.jpg`（最新帧）、`/status.json`（状态）、`/stream`（MJPEG 连续流，`--fps` 控上限）。
+拍摄端必须保持 MiniCam 前台亮屏；`live` 只是显示，不做识别/门控，也不写证据目录（`--json` 只打印地址，`Ctrl+C` 停止）。
+
 ## 四、证据文件（每次命令一个 run 目录）
 
 默认在 `./runs/{record,watch,preview,...}-YYYYmmdd-HHMMSS-xxxxxx/`，对应任务书第 7.2 节
@@ -184,12 +202,12 @@ for frame in iter_frames(client, duration_s=30):
 | 任务书要求 | 本目录对应 |
 |---|---|
 | 3.1 计算端获取低分辨率预览/时间戳，向拍摄端发录制请求 | `preview`/`observe`（`/v1/preview.jpg` + `X-Frame-*`）、`start`/`stop` |
-| 3.2 看得见、控得住（启停/回执/拒绝/断连/存储不足）、取得到原片 | `preview`、回执错误码、`watch`、`fetch` 校验 |
+| 3.2 看得见、控得住（启停/回执/拒绝/断连/存储不足）、取得到原片 | `preview`、`live`（实时看画面）、回执错误码、`watch`、`fetch` 校验 |
 | 5.1 W2 请求、回执、超时处理 | `messages.jsonl`/`receipts.jsonl`；同 `request_id` 幂等重发 + `status` 对账 |
 | 7.2 分别保存请求、设备回执及最终状态；`accepted` 仅表示收到 | `messages.jsonl`、`receipts.jsonl`、`summary.json`；`state` 为准；`observe` 的 `frames.jsonl`/`events.jsonl` |
 | 3.2 断连必须可发现 | `watch` 的 `link_lost`；`record`/`observe` 中断链判失败 |
 | 3.1/7.1 低分辨率预览、时间戳、目标偏移 | `observe`/`iter_frames` 持续交付新帧 + `epoch_ms/mono_ms/seq/rotation`；识别、置信度、构图就绪由视觉模块自行实现 |
-| 8.3 权限拒绝、超时、断连可先离线验证 | `selftest.py` 的 17 个 Mock 用例；真机再复测 |
+| 8.3 权限拒绝、超时、断连可先离线验证 | `selftest.py` 的 18 个 Mock 用例；真机再复测 |
 
 ## 六、不在本目录范围内
 
@@ -216,9 +234,9 @@ for frame in iter_frames(client, duration_s=30):
 
 ## 八、本次实际验证范围
 
-- 已在 Windows（Python 3.12，仅标准库实现）跑通 `python selftest.py`：17/17 通过；并用 Mock 做了 CLI 冒烟（health/preview/status/record/fetch/events/watch/observe）。
+- 已在 Windows（Python 3.12，仅标准库实现）跑通 `python selftest.py`：18/18 通过；并用 Mock 做了 CLI 冒烟（health/preview/status/record/fetch/events/watch/observe/live 本地页面与 /frame.jpg、/status.json）。
 - **真机已验证一次完整链路**：计算端 Termux（Python 3.14.10）+ 拍摄端 Redmi 2312DRA50C / Android 16 / MiniCam 0.2.0，`health → preview → record` 成功；`s001.mp4` 时长 9.89 s、约 24 MB，sha256 三方一致，`ffprobe` 解码通过。证据在 `runs/record-20261218-200541-5afa8a/`。
-- **真机尚未验证**：`observe` 连续取帧（Mock 上已验证保存/去重/断连）、真机故障用例（重复 segment / 断连 / 权限拒绝）、第二台不同型号手机、计算端高通型号与温升记录。
+- **真机尚未验证**：`observe` 连续取帧与 `live` 实时预览（Mock 上已验证）、真机故障用例（重复 segment / 断连 / 权限拒绝）、第二台不同型号手机、计算端高通型号与温升记录。
 - 真机验收还必须补：真实商品盒、正面/侧面构图、画面中目标中心在中央 60% 区域的占比等视觉指标（本目录只提供连续帧与时间戳；识别、置信度、构图就绪由视觉模块实现）。
 
 ---
@@ -566,6 +584,7 @@ observe(client, run_dir=None, logger=None, duration_s=10.0, poll_interval=0.0,
 |---|---|
 | `FrameFeed(client, poll_interval=0.0, status_timeout=2.0, link_lost_polls=3, stale_seconds=2.0, on_event=None)` | 连续取帧器：`.iter_frames(duration_s=0.0, max_frames=None)` 生成新帧；统计属性 `polls/frames_new/frames_duplicate/preview_errors/fetch_ms_total/consecutive_fail/link_lost/clock_offset_ms`；`iter_frames()` 是它的简单包装 |
 | `iter_frames(...)` | 见上，给识别/门控模块消费连续帧的最简入口 |
+| `liveview.LiveViewServer(client, bind="0.0.0.0", port=8080, fps_cap=15.0, status_timeout=2.0, link_lost_polls=3, stale_seconds=2.0)` | 实时预览本地网页服务：`.start()` / `.stop()`；`LiveHub` 后台用 `FrameFeed` 持续取帧并保存最新一帧，供浏览器 `/frame.jpg` 与 `/stream` 使用 |
 | `RunLogger(run_dir)` | `append(name, obj)` 写 JSONL；`event(ev)` 写 `messages.jsonl` 并按类型归入 `receipts/status/health.jsonl`；`timeline(step, **info)` 写 `timeline.jsonl` |
 | `HttpResult` | 见上 |
 | `new_request_id(kind="req")` | 生成 `req-<epoch_ms>-<12位十六进制>`；`kind` 可用 `start`/`stop` |
@@ -629,7 +648,25 @@ python minicam.py observe --duration 10
 - 中央 60% 区域占比、置信度阈值、连续稳定时长、目标丢失/恢复策略、识别模型与推理后端全部由使用方实现；本目录不写这些字段。
 - 可运行示例见 `frames_example.py`。
 
-### 9.4 命令行 API（CLI）
+### 9.4 本地实时预览接口（`live` 子命令启动的网页服务）
+
+默认监听 `0.0.0.0:8080`（可用 `--bind` / `--http-port` 改；无鉴权，仅限可信局域网）。
+
+| 路径 | 响应 | 说明 |
+|---|---|---|
+| `GET /` | `text/html` | 实时预览页面：轮询 `/frame.jpg` 显示画面，按 `rotation` 自动旋转，顶部显示状态 |
+| `GET /frame.jpg` | `image/jpeg` 或 503 JSON `{"fail_reason":"NO_FRAME"}` | 计算端缓存的最新一帧；带 `X-Frame-Seq`、`X-Frame-Rotation` 头 |
+| `GET /status.json` | JSON | `ok`、`running`、`link_lost`、`stale`、`error`、`frames`、`sent`、`fps_recent`、`fps_cap`、`last_frame`（`seq/epoch_ms/mono_ms/width/height/rotation/ts_wall_ms/frame_age_ms/fetch_ms`）、`last_frame_age_ms`、`last_event`、`started_epoch_ms`、`now_epoch_ms` |
+| `GET /stream` | `multipart/x-mixed-replace; boundary=frame` | MJPEG 连续流，帧率上限 `--fps`（默认 15）；不含旋转（由客户端决定是否旋转） |
+
+说明：
+
+- 页面默认用 `/frame.jpg` 轮询（加载完上一帧再请求下一帧，约 8 帧/秒，取决于取帧耗时），兼容性最好；`/stream` 给能播放 MJPEG 的客户端用。
+- `/status.json` 中 `ok = 有帧 且 没断连 且 未停滞`；`stale=true` 表示超过 `--stale-seconds` 没有新帧（`error` 会显示 `STALE`）。
+- `live` 只负责显示；断连后会显示错误并后台重试重连（每 0.5 秒重建取帧），但不会替识别/门控做任何判断。
+- 拍摄端断开、MiniCam 退后台、预览 `seq` 停止增长时，页面顶部会显示异常/停滞，不会把旧帧伪装成实时画面（`帧龄` 会变大）。
+
+### 9.5 命令行 API（CLI）
 
 全局参数（写在子命令**之前**）或环境变量：
 
@@ -661,5 +698,6 @@ python minicam.py observe --duration 10
 | `record` | `--task --segment --duration-ms --stop-after-ms --precondition` | summary `ok=true` |
 | `watch` | `--duration --interval --no-preview` | 没断连、没预览停滞 |
 | `observe` | `--duration --interval --stale-seconds --no-save` | `frames_new>0` 且没断连（保存 `frames/*.jpg` + `frames.jsonl`）；`duration=0` 一直跑 |
+| `live` | `--http-port --bind --fps --stale-seconds --open` | 网页服务启动即跑，`Ctrl+C` 退出；不写证据目录 |
 
 退出码：`0` 成功，`1` 失败（原因看输出 JSON 的 `fail_reason` 或 `summary.json`），`2` 参数错误（argparse）。`--json` 时成功/失败都输出一行 JSON。

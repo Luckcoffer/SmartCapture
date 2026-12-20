@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import shutil
@@ -19,6 +20,7 @@ import time
 import traceback
 from pathlib import Path
 
+from liveview import LiveViewServer
 from minicam_lib import (
     FrameFeed, MiniCamClient, RunLogger, iter_frames, new_request_id, observe,
     record_clip, watch,
@@ -317,6 +319,55 @@ def test_observe_link_lost(tmp: str) -> None:
         assert any(e.get("event") == "link_lost" for e in events), events
 
 
+def test_live_view_server(tmp: str) -> None:
+    with MockMiniCam() as m:
+        c = _client(m)
+        srv = LiveViewServer(c, bind="127.0.0.1", port=0, fps_cap=100.0,
+                             status_timeout=0.5, link_lost_polls=2, stale_seconds=1.0)
+        srv.start()
+        try:
+            status = None
+            deadline = time.monotonic() + 3.0
+            while time.monotonic() < deadline:
+                conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=1)
+                conn.request("GET", "/status.json")
+                resp = conn.getresponse()
+                body = resp.read()
+                conn.close()
+                status = json.loads(body.decode("utf-8"))
+                if status.get("last_frame"):
+                    break
+                time.sleep(0.05)
+            assert status and status.get("last_frame"), status
+            assert status["frames"] >= 1 and status["ok"] is True, status
+
+            conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=2)
+            conn.request("GET", "/frame.jpg")
+            resp = conn.getresponse()
+            jpeg = resp.read()
+            conn.close()
+            assert resp.status == 200 and jpeg[:2] == b"\xff\xd8" and jpeg[-2:] == b"\xff\xd9"
+            assert resp.getheader("X-Frame-Seq") is not None
+
+            conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=2)
+            conn.request("GET", "/")
+            resp = conn.getresponse()
+            html = resp.read().decode("utf-8")
+            conn.close()
+            assert resp.status == 200 and "/frame.jpg" in html and "/status.json" in html
+
+            conn = http.client.HTTPConnection("127.0.0.1", srv.port, timeout=2)
+            conn.request("GET", "/stream")
+            resp = conn.getresponse()
+            assert resp.status == 200
+            assert "multipart/x-mixed-replace" in (resp.getheader("Content-Type") or "")
+            data = resp.read(300)
+            conn.close()
+            assert b"--frame" in data and b"\xff\xd8" in data, data[:120]
+        finally:
+            srv.stop()
+
+
 # ---------------------------------------------------------------------- 运行器
 
 TESTS = [
@@ -337,6 +388,7 @@ TESTS = [
     ("iter_frames generator + seq dedupe", test_iter_frames_generator),
     ("observe saves frames + index", test_observe_saves_frames),
     ("observe link lost detection", test_observe_link_lost),
+    ("live view server endpoints", test_live_view_server),
 ]
 
 

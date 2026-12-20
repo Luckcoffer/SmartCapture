@@ -272,6 +272,46 @@ def cmd_observe(args: argparse.Namespace) -> int:
     return 0 if summary.get("ok") else 1
 
 
+def cmd_live(args: argparse.Namespace) -> int:
+    """本地起一个网页实时预览：浏览器看拍摄端连续画面（Ctrl+C 停止）。"""
+    from liveview import LiveViewServer, guess_local_ip, open_in_termux_browser
+
+    client = MiniCamClient(args.host, args.port, timeout=args.timeout)
+    server = LiveViewServer(client, bind=args.bind, port=args.http_port,
+                            fps_cap=args.fps, status_timeout=args.timeout,
+                            link_lost_polls=args.link_lost_polls,
+                            stale_seconds=args.stale_seconds)
+    server.start()
+    urls = ["http://127.0.0.1:%d/" % server.port]
+    local_ip = guess_local_ip(args.host, args.port)
+    if local_ip and local_ip not in ("127.0.0.1", "0.0.0.0"):
+        urls.append("http://%s:%d/" % (local_ip, server.port))
+    if args.json:
+        print(json.dumps({"ok": True, "urls": urls, "bind": args.bind,
+                          "port": server.port, "camera": "%s:%s" % (args.host, args.port)},
+                         ensure_ascii=False), flush=True)
+    else:
+        print("LIVE 实时预览已启动（Ctrl+C 停止）")
+        print("计算端手机浏览器打开: %s" % urls[0])
+        for url in urls[1:]:
+            print("同一局域网其他设备打开: %s" % url)
+        print("拍摄端: %s:%s  监听: %s:%s  /stream 最高 %s 帧/秒"
+              % (args.host, args.port, args.bind, server.port, args.fps))
+        print("接口: / 页面  /frame.jpg 最新帧  /status.json 状态  /stream MJPEG")
+    if args.open:
+        opened = open_in_termux_browser(urls[0])
+        if not opened and not args.json:
+            print("（没找到 termux-open-url，请在浏览器手动打开上面的地址）")
+    try:
+        while True:
+            time.sleep(0.5)
+    except KeyboardInterrupt:
+        print("\nLIVE 已停止", flush=True)
+    finally:
+        server.stop()
+    return 0
+
+
 # ---------------------------------------------------------------------- argparse
 
 def build_parser() -> argparse.ArgumentParser:
@@ -360,6 +400,18 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--no-save", action="store_true",
                    help="只写 frames.jsonl 索引，不保存 JPEG 文件")
     p.set_defaults(func=cmd_observe)
+
+    p = sub.add_parser("live", help="本地网页实时预览：浏览器看拍摄端连续画面（Ctrl+C 停止）")
+    p.add_argument("--http-port", type=int, default=8080,
+                   help="计算端网页服务端口（默认 8080）")
+    p.add_argument("--bind", default="0.0.0.0",
+                   help="网页服务监听地址（默认 0.0.0.0；只给本机看可设 127.0.0.1）")
+    p.add_argument("--fps", type=float, default=15.0, help="/stream 的帧率上限（默认 15）")
+    p.add_argument("--stale-seconds", type=float, default=2.0,
+                   help="超过多少秒没新帧算画面停滞（默认 2）")
+    p.add_argument("--open", action="store_true",
+                   help="尝试用 termux-open-url 在计算端手机打开浏览器")
+    p.set_defaults(func=cmd_live)
 
     return parser
 
