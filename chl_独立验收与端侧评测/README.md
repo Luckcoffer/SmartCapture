@@ -1,9 +1,10 @@
 # 陈汉理（任务书 5.2 设计对照 · 独立验收与安全建模）— SmartCapture 归档工程
 
-> **所属分支**：`feature/chl-qa-and-bridge`（严格遵循 `SmartCapture` 每人独立分支 + 独立文件夹规范，与主仓其他成员目录零冲突）
+> **所属分支**：`feature/chl-qa-and-bridge`（每人独立分支与独立文件夹，与主仓其他成员目录不冲突）
 > **更新时间**：2026-12-21（周一，北京时间 `UTC+8`）
-> **第二周测试用例与真机测试报告**：[W2_测试用例清单与实测报告.md](./W2_测试用例清单与实测报告.md)
-> **在线评测工作台**：https://charlie1552818.github.io/filming-robot-qa-studio/
+> **第二周测试用例清单**：[W2_test_cases.json](./W2_test_cases.json)
+> **Redmi Note 14 Pro+ 真机测试结果数据**：[W2_real_device_results.json](./W2_real_device_results.json)（原始运行记录位于 `03_filming_robot_qa_studio/runs/`）
+> **个人展示网站**：https://charlie1552818.github.io/filming-robot-qa-studio/
 
 ---
 

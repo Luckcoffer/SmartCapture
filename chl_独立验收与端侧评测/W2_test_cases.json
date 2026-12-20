@@ -1,0 +1,100 @@
+{
+  "schema_version": "w2-test-cases/1.0",
+  "owner": "charlie1552818",
+  "updated_at": "2026-12-21",
+  "runner_script": "03_filming_robot_qa_studio/w2_fault_harness.py",
+  "unit_tests_dir": "03_filming_robot_qa_studio/tests",
+  "ports": {
+    "minicam_capture_phone": 8765,
+    "qa_studio_backend": 8788,
+    "esp32_udp_control": 9876
+  },
+  "end_to_end_cases": [
+    {
+      "id": "F00",
+      "name": "正常录拍、重发幂等与视频解码检查",
+      "route": "desktop_B",
+      "steps": [
+        "连续检查 5 帧确认目标位于中央 60% 区域且清晰度不低于 45",
+        "调用 POST /v1/record/start 开录，并用相同 request_id 重发一次验证幂等",
+        "调用 POST /v1/record/stop 停录并核对 DONE、文件大于 0、时长大于 0 与可解码",
+        "调用 GET /v1/file 拉回原片，校验 SHA-256、tkhd 旋转矩阵及 OpenCV 逐帧解码"
+      ],
+      "expected_final_state": "DONE_VERIFIED",
+      "expected_record_start_calls": 1
+    },
+    {
+      "id": "F01",
+      "name": "构图超时阻止开录",
+      "route": "desktop_B",
+      "steps": [
+        "目标持续位于画面中央 60% 区域外直到超过等待时限",
+        "验证前置检查进入 UNCONFIRMED 并拦截 /v1/record/start"
+      ],
+      "expected_final_state": "UNCONFIRMED",
+      "expected_record_start_calls": 0
+    },
+    {
+      "id": "F02",
+      "name": "越界机位角度与桌面伪造到位拒绝",
+      "route": "desktop_B",
+      "steps": [
+        "发送偏航角 +138 度超出机械限位的请求",
+        "发送桌面固定机位下伪造移动到位标记的请求"
+      ],
+      "expected_final_state": "REJECTED_INVALID_VIEWPOINT",
+      "expected_record_start_calls": 0
+    },
+    {
+      "id": "F03",
+      "name": "拍摄端相机权限拒绝中止",
+      "route": "desktop_B",
+      "steps": [
+        "读取 GET /v1/health 的 permission.camera 字段",
+        "权限为 false 或返回 HTTP 403 时立即中止并记录错误"
+      ],
+      "expected_final_state": "ABORTED_PERMISSION_DENIED",
+      "expected_record_start_calls": 0
+    },
+    {
+      "id": "F04",
+      "name": "录制中途断网保护",
+      "route": "desktop_B",
+      "steps": [
+        "正常启动录像后在停录阶段断开网络连接",
+        "确认客户端在超时内转入 UNCONFIRMED 且不伪造 DONE"
+      ],
+      "expected_final_state": "UNCONFIRMED",
+      "expected_record_start_calls": 1
+    },
+    {
+      "id": "F05",
+      "name": "同名片段 HTTP 409 防覆盖与损坏视频拦截",
+      "route": "desktop_B",
+      "steps": [
+        "录完 seg_dup 后换用新 request_id 重录同名 seg_dup，验证返回 HTTP 409 SEGMENT_EXISTS",
+        "使用解码器检查 0 字节空文件与缺少 moov 头的截断 MP4，确认拦截为待重拍"
+      ],
+      "expected_final_state": "INTERCEPTED_409_AND_CORRUPT_MP4",
+      "expected_record_start_calls": 2
+    },
+    {
+      "id": "F06",
+      "name": "遮挡镜头验实时流与遮挡防换目标",
+      "route": "desktop_B",
+      "steps": [
+        "拉取 GET /v1/preview.jpg 对比正常画面与遮挡镜头画面的亮度与信息熵",
+        "跟拍过程模拟遮挡并在旁放入干扰水杯，验证云台偏角归 0 且拒绝切向水杯，移开遮挡后重新锁定原商品"
+      ],
+      "expected_final_state": "LIVE_SOURCE_PROVEN_AND_RELOCKED",
+      "expected_record_start_calls": 0
+    }
+  ],
+  "state_machine_fault_cases_file": "03_filming_robot_qa_studio/specs/W2_fault_injection_cases.json",
+  "commands": {
+    "unit_tests": "python -m unittest discover -s tests -v",
+    "sim_suite": "python w2_fault_harness.py --mode sim",
+    "real_phone_suite": "python w2_fault_harness.py --mode real --minicam http://<拍摄手机IP>:8765",
+    "clip_decode_check": "python -m backend.cli verify-clip <视频路径.mp4> --sha256 <SHA256>"
+  }
+}
