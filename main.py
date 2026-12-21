@@ -24,11 +24,11 @@ from urllib.parse import quote
 
 from PySide6.QtCore import Qt, QThread, QTimer, Signal, QRectF, QPointF, QSize, QUrl, QObject
 from PySide6.QtGui import (QColor, QPainter, QPen, QPixmap, QFont, QDesktopServices,
-                           QBrush, QImage, QTransform)
+                           QBrush, QImage, QTransform, QIcon)
 from PySide6.QtWidgets import (QApplication, QMainWindow, QWidget, QFrame, QLabel, QLineEdit,
                                QPushButton, QVBoxLayout, QHBoxLayout, QGridLayout, QListWidget,
                                QListWidgetItem, QPlainTextEdit, QProgressBar, QSpinBox,
-                               QCheckBox, QSizePolicy, QAbstractItemView)
+                               QCheckBox, QSizePolicy, QAbstractItemView, QMessageBox)
 
 import clipcheck
 from sim_device import 模拟设备
@@ -185,6 +185,17 @@ def net_err_text(e):
     return "网络错误：%s" % e
 
 
+
+
+def auth_reason(body):
+    """401 响应体里取 fail_reason：SESSION_REPLACED（被新设备接管）/ AUTH_REQUIRED（需要重新验证）"""
+    try:
+        o = json.loads(body.decode("utf-8", "replace")) if body else {}
+        return o.get("fail_reason") or "AUTH_REQUIRED"
+    except Exception:
+        return "AUTH_REQUIRED"
+
+
 class ApiClient:
     """带长连接复用的接口客户端：每个线程一条连接，服务端要求断开时自动重连。"""
 
@@ -192,6 +203,7 @@ class ApiClient:
         self.host = host
         self.port = int(port)
         self.addr = "%s : %d" % (host, self.port)
+        self.token = ""
         self._local = threading.local()
 
     def _drop(self):
@@ -215,6 +227,8 @@ class ApiClient:
     def request(self, method, path, payload=None, timeout=6.0):
         body = None
         headers = {"Connection": "keep-alive"}
+        if self.token:
+            headers["X-Session-Token"] = self.token
         if payload is not None:
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             headers["Content-Type"] = "application/json; charset=utf-8"
@@ -237,10 +251,68 @@ class ApiClient:
                     continue
         raise NetError(net_err_text(last))
 
+    def login(self, password, device):
+        """POST /v1/auth/login：授权确认已经在电脑端本机点过【允许】；密码正确拍摄端立刻签发令牌并替换旧会话。
+        返回 (HTTP 码, JSON)；网络错误抛 NetError。"""
+        payload = {"password": password, "device": device}
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        headers = {"Connection": "close", "Content-Type": "application/json; charset=utf-8"}
+        last = None
+        for attempt in (0, 1):
+            c = None
+            try:
+                c = http.client.HTTPConnection(self.host, self.port, timeout=3.0)
+                try:
+                    c.connect()
+                except (socket.timeout, TimeoutError):
+                    raise NetError("连接超时（拍摄端没开、不在同一网络，或被系统拦截）")
+                c.sock.settimeout(8.0)
+                c.request("POST", "/v1/auth/login", body=body, headers=headers)
+                r = c.getresponse()
+                data = r.read()
+                status = r.status
+                try:
+                    obj = json.loads(data.decode("utf-8", "replace"))
+                except Exception:
+                    obj = None
+                if status == 200 and isinstance(obj, dict) and obj.get("accepted"):
+                    self.token = obj.get("token") or ""
+                return status, obj
+            except NetError:
+                raise
+            except (http.client.HTTPException, OSError, TimeoutError) as e:
+                last = e
+                if attempt == 0:
+                    continue
+            finally:
+                if c is not None:
+                    try:
+                        c.close()
+                    except Exception:
+                        pass
+        raise NetError(net_err_text(last))
+
+    def logout(self):
+        tok = self.token
+        self.token = ""
+        if not tok:
+            return
+        try:
+            c = http.client.HTTPConnection(self.host, self.port, timeout=2.0)
+            c.request("POST", "/v1/auth/logout", body=b"",
+                      headers={"X-Session-Token": tok, "Connection": "close"})
+            c.getresponse().read()
+            c.close()
+        except Exception:
+            pass
+
     def download(self, path_q, dest, progress=None, timeout=120.0):
         c = self._get(timeout)
         try:
-            c.request("GET", path_q, headers={"Connection": "keep-alive"})
+            hh = {"Connection": "keep-alive"}
+            if self.token:
+                hh["X-Session-Token"] = self.token
+            c.request("GET", path_q, headers=hh)
             r = c.getresponse()
         except (http.client.HTTPException, OSError, TimeoutError) as e:
             self._drop()
@@ -507,6 +579,9 @@ class _HealthWorker(_NetWorker):
                 return
             if not self.running:
                 return
+            if code == 401:
+                self.link.emit_kicked(auth_reason(b))
+                return
             if code == 200:
                 try:
                     self.link.health.emit(json.loads(b.decode("utf-8", "replace")),
@@ -527,6 +602,9 @@ class _StatusWorker(_NetWorker):
                     self.link.fail(e)
                 return
             if not self.running:
+                return
+            if code == 401:
+                self.link.emit_kicked(auth_reason(b))
                 return
             if code == 200:
                 try:
@@ -557,6 +635,9 @@ class _PreviewWorker(_NetWorker):
                 return
             if not self.running:
                 return
+            if code == 401:
+                self.link.emit_kicked(auth_reason(b))
+                return
             if code == 200 and b:
                 img = QImage.fromData(bytes(b))
                 if not img.isNull():
@@ -584,6 +665,7 @@ class Link(QObject):
     status = Signal(object)
     preview = Signal(object, object)
     lost = Signal(str)
+    kicked = Signal(str)
 
     def __init__(self, client):
         super().__init__()
@@ -602,6 +684,15 @@ class Link(QObject):
         for w in self.workers:
             w.stop()
         self.lost.emit(str(e))
+
+    def emit_kicked(self, code):
+        """任一通道收到 401（被新设备接管 / 需要重新验证）→ 整条连接下线"""
+        if not self.running:
+            return
+        self.running = False
+        for w in self.workers:
+            w.stop()
+        self.kicked.emit(code)
 
     def stop(self):
         self.running = False
@@ -733,6 +824,8 @@ class MainWindow(QMainWindow):
         self._kv_cache = {}
         self._save_timer = None
         self._conn_fail_logged = False
+        self._login_blocked = False
+        self._confirming = False
         self._closing = False
         self._selftest = None
 
@@ -741,7 +834,7 @@ class MainWindow(QMainWindow):
         self._stall_timer = QTimer(self)
         self._stall_timer.timeout.connect(self._check_stall)
         self._stall_timer.start(500)
-        for e in (self.host_edit, self.port_edit, self.prefix_edit):
+        for e in (self.host_edit, self.port_edit, self.prefix_edit, self.pwd_edit):
             e.textChanged.connect(self._schedule_save)
         for s in (self.max_spin, self.each_spin, self.rounds_spin):
             s.valueChanged.connect(self._schedule_save)
@@ -750,7 +843,7 @@ class MainWindow(QMainWindow):
     # ---------- 配置 ----------
     def _load_cfg(self):
         d = {"host": "192.168.100.3", "port": 8765, "prefix": datetime.now().strftime("%m%d"),
-             "max_sec": 20, "each_sec": 12, "rounds": 10}
+             "max_sec": 20, "each_sec": 12, "rounds": 10, "password": "123456"}
         try:
             with open(os.path.join(self.data_dir, "设置.json"), "r", encoding="utf-8") as f:
                 got = json.load(f)
@@ -771,7 +864,8 @@ class MainWindow(QMainWindow):
         try:
             cfg = {"host": self.host_edit.text().strip(), "port": self.port_edit.text().strip(),
                    "prefix": self.prefix_edit.text().strip(), "max_sec": self.max_spin.value(),
-                   "each_sec": self.each_spin.value(), "rounds": self.rounds_spin.value()}
+                   "each_sec": self.each_spin.value(), "rounds": self.rounds_spin.value(),
+                   "password": self.pwd_edit.text().strip()}
             if self.sim_on:
                 # 演示模式的 127.0.0.1 不覆盖真实手机地址
                 cfg["host"] = str(self.cfg.get("host", cfg["host"]))
@@ -823,7 +917,7 @@ class MainWindow(QMainWindow):
         th.setSpacing(8)
         title = QLabel("拍摄端控制台")
         title.setObjectName("title")
-        sub = QLabel("录制回执 · 接口 1.0")
+        sub = QLabel("录制回执 · 接口 1.0 · 管理员验证")
         sub.setObjectName("sub")
         sub.setStyleSheet("padding-left:6px;")
         self.host_edit = QLineEdit(str(self.cfg["host"]))
@@ -832,6 +926,12 @@ class MainWindow(QMainWindow):
         self.port_edit = QLineEdit(str(self.cfg["port"]))
         self.port_edit.setFixedWidth(58)
         self.port_edit.setPlaceholderText("端口")
+        self.pwd_edit = QLineEdit(str(self.cfg.get("password", "123456")))
+        self.pwd_edit.setFixedWidth(96)
+        self.pwd_edit.setEchoMode(QLineEdit.EchoMode.Password)
+        self.pwd_edit.setPlaceholderText("管理员密码")
+        self.pwd_edit.setToolTip("拍摄端「参数 → 管理员密码」里设置的密码，出厂默认 123456")
+        self.pwd_edit.returnPressed.connect(lambda: self.connect_device())
         self.btn_conn = QPushButton("连接")
         self.btn_conn.setFixedWidth(62)
         self.btn_conn.clicked.connect(lambda: self.connect_device())
@@ -854,6 +954,7 @@ class MainWindow(QMainWindow):
         th.addWidget(self.host_edit)
         th.addWidget(QLabel("："))
         th.addWidget(self.port_edit)
+        th.addWidget(self.pwd_edit)
         th.addWidget(self.btn_conn)
         th.addWidget(self.btn_demo)
         th.addSpacing(4)
@@ -1076,7 +1177,43 @@ class MainWindow(QMainWindow):
         self.log_view.appendHtml(line)
 
     # ---------- 连接 ----------
-    def connect_device(self, silent=False):
+    def _confirm_local(self, host, port, pwd):
+        """本机授权确认框：只有本机上的【允许】/【取消】，不点就一直等，不自动关闭、不自动断开。
+        等待期间原有连接照常工作；点【允许】返回 True，调用方才向拍摄端提交密码。"""
+        self._confirming = True
+        was_connected = self.connected and self.link is not None
+        set_pill(self.pill_conn, "等待授权…", "amber")
+        if not was_connected:
+            self.preview.set_empty("等待本机确认授权…\n请在授权确认框里点【允许】后才会连接拍摄端")
+        dev = "电脑端 · " + (socket.gethostname() or "Windows 电脑")
+        self.log("连接", "等待本机授权确认：是否允许「%s」连接拍摄端 %s : %s" % (dev, host, port), "muted")
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Question)
+        box.setWindowTitle("授权确认")
+        box.setText("有设备正在连接这台设备，是否允许本机连接？")
+        box.setInformativeText(
+            "本机：%s\n拍摄端：%s : %s\n\n点【允许】后才会向拍摄端验证管理员密码。同一时间只允许一台设备控制，"
+            "验证通过后原来正在连接的设备会自动下线。" % (dev, host, port))
+        allow_btn = box.addButton("允许", QMessageBox.AcceptRole)
+        cancel_btn = box.addButton("取消", QMessageBox.RejectRole)
+        box.setDefaultButton(allow_btn)
+        box.setEscapeButton(cancel_btn)
+        box.exec()
+        clicked = box.clickedButton()
+        self._confirming = False
+        if clicked is not allow_btn:
+            if was_connected:
+                set_pill(self.pill_conn, "已连接", "green")
+            else:
+                set_pill(self.pill_conn, "未连接", "gray")
+                self.preview.set_empty("尚未连接拍摄端")
+            self.log("连接", "已在本机取消连接，没有向拍摄端提交密码", "muted")
+            self.refresh_buttons()
+            return False
+        self.log("连接", "已在本机点【允许】", "muted")
+        return True
+
+    def connect_device(self, silent=False, confirmed=False):
         host = self.host_edit.text().strip()
         port = self.port_edit.text().strip()
         if not host:
@@ -1085,25 +1222,141 @@ class MainWindow(QMainWindow):
         if not port.isdigit():
             self.log("连接", "端口应为数字", "warn")
             return
+        pwd = self.pwd_edit.text().strip()
+        if not pwd and not self.sim_on:
+            self.log("连接", "请先填写拍摄端的管理员密码（出厂默认 123456）", "warn")
+            self.pwd_edit.setFocus()
+            return
+        if not self.sim_on and not confirmed:
+            # 授权确认只在本机（电脑端）做：用户点了【允许】才去连拍摄端
+            if self._confirming:
+                return
+            if not self._confirm_local(host, port, pwd):
+                return
         self._stop_link()
         self.connected = False
         self._conn_fail_logged = False
+        self._login_blocked = False
         self._last_frame_id = None
         self._last_new_frame_t = 0.0
         self._stall_logged = False
         self._last_orient = ""
         self.client = ApiClient(host, int(port))
         self._save_cfg()
+        set_pill(self.pill_conn, "验证中…", "amber")
         if not silent:
-            set_pill(self.pill_conn, "连接中…", "amber")
-            self.log("连接", "正在连接拍摄端 %s : %s" % (host, port), "info")
+            self.log("连接", "正在验证拍摄端 %s : %s" % (host, port), "info")
+        if self.sim_on:
+            # 演示模式：内置模拟设备，固定用出厂密码 123456，不受输入框里拍摄端密码影响
+            self.client.token = "sim-demo-token"
+            self.log("连接", "演示模式：模拟设备已通过验证（演示密码固定 123456）", "ok")
+            self._start_link()
+            return
+        self.log("连接", "已在本机点【允许】，正在向拍摄端提交管理员密码…", "muted")
+        client = self.client
+        dev = {"id": socket.gethostname(), "name": "电脑端 · " + (socket.gethostname() or "Windows 电脑"),
+               "type": "desktop", "model": socket.gethostname()}
+        j = Job(lambda emit: client.login(pwd, dev))
+        self.jobs.append(j)
+
+        def _cleanup():
+            if j in self.jobs:
+                self.jobs.remove(j)
+
+        def _done(res):
+            _cleanup()
+            if self.client is not client:
+                return
+            self._on_login_result(client, res)
+
+        def _fail(msg):
+            _cleanup()
+            if self.client is not client:
+                return
+            self._login_net_fail(msg, silent)
+
+        j.finished.connect(j.deleteLater)
+        j.done.connect(_done)
+        j.fail.connect(_fail)
+        j.start()
+
+    def _start_link(self):
+        if self.client is None:
+            return
         link = Link(self.client)
         link.health.connect(self.on_health)
         link.status.connect(self.on_status)
         link.preview.connect(self.on_preview)
         link.lost.connect(self.on_lost)
+        link.kicked.connect(self.on_kicked)
         self.link = link
         link.start()
+
+    def _on_login_result(self, client, res):
+        if self.client is not client:
+            return
+        code, obj = res
+        obj = obj if isinstance(obj, dict) else {}
+        if code == 200 and obj.get("accepted"):
+            client.token = obj.get("token") or ""
+            rep = (obj.get("replaced") or {}).get("name") if isinstance(obj.get("replaced"), dict) else ""
+            self.log("连接", "密码验证通过" + ("；原设备「%s」已自动下线" % rep if rep else ""), "ok")
+            self._start_link()
+            return
+        fr = obj.get("fail_reason") or ""
+        if code == 404:
+            self._login_failed("OLD_CAPTURE", "拍摄端版本较旧：需要 0.3.0 及以上版本才支持管理员密码验证，请先升级拍摄端手机版")
+        elif code == 429 or fr == "TOO_MANY_ATTEMPTS":
+            self._login_failed(fr, obj.get("error_text") or "密码错误次数过多，请稍后再试")
+        elif code == 401 and fr == "WRONG_PASSWORD":
+            left = obj.get("attempts_left")
+            msg = "管理员密码不对，请核对拍摄端「参数 → 管理员密码」里的密码（出厂默认 123456）"
+            if isinstance(left, int) and 1 <= left <= 5:
+                msg += "；再错 %d 次会暂时锁定 30 秒" % left
+            self._login_failed(fr, msg)
+        else:
+            self._login_failed(fr, obj.get("error_text") or ("验证失败，返回码 %d" % code))
+
+    def _login_failed(self, code, msg):
+        """密码不对 / 尝试过多 / 版本旧：不自动重试，等用户改好后再点【连接】"""
+        self._login_blocked = True
+        set_pill(self.pill_conn, "未连接", "red")
+        self.preview.set_empty("连接未通过：%s" % msg)
+        self.log("连接", "连接未通过：%s" % msg, "err")
+        self.refresh_buttons()
+
+    def _login_net_fail(self, msg, silent):
+        if self._closing or self.connected or self.link is not None:
+            return
+        set_pill(self.pill_conn, "未连接", "gray")
+        self.preview.set_empty("连不上拍摄端：%s" % msg)
+        if not self._conn_fail_logged:
+            self._conn_fail_logged = True
+            self.log("连接", "连接失败：%s" % msg, "warn")
+        self.refresh_buttons()
+
+    def on_kicked(self, code):
+        """被新设备接管（SESSION_REPLACED）或拍摄端要求重新验证（AUTH_REQUIRED）：自动下线，不再自动重连"""
+        if self.sender() is not self.link:
+            return
+        self.connected = False
+        if self.client is not None:
+            self.client.token = ""
+        self._stop_link()
+        self._login_blocked = True
+        if code == "SESSION_REPLACED":
+            set_pill(self.pill_conn, "已下线", "red")
+            msg = "已被新设备接管，已自动下线：有一台新设备验证通过并接管了拍摄端。要重新控制，请点【连接】重新输入密码。"
+            self.preview.set_empty("已被新设备接管，已自动下线\n要重新控制请点【连接】重新输入密码")
+        else:
+            set_pill(self.pill_conn, "未连接", "red")
+            msg = "需要重新验证：拍摄端修改了管理员密码、手动断开了连接或重启了服务，请点【连接】重新输入密码。"
+            self.preview.set_empty("需要重新验证\n拍摄端改了密码、断开连接或重启了服务，请重新点【连接】")
+        self.log("连接", msg, "err")
+        self._last_frame_id = None
+        self._last_new_frame_t = 0.0
+        self._stall_logged = False
+        self.refresh_buttons()
 
     def _stop_link(self):
         old = self.link
@@ -1137,7 +1390,11 @@ class MainWindow(QMainWindow):
     def _auto_reconnect(self):
         if self._closing or self.connected or self.link is not None or self.client is None:
             return
-        self.connect_device(silent=True)
+        if self._login_blocked or self.sim_on or self._confirming:
+            return
+        if getattr(self.client, "token", ""):
+            # 已经通过验证的会话还在：网络抖动后直接重连，不用重新确认；若已被新设备接管会立刻收到 401
+            self._start_link()
 
     def toggle_demo(self, on):
         if on:
@@ -1169,6 +1426,9 @@ class MainWindow(QMainWindow):
         else:
             self._stop_link()
             self.connected = False
+            self._login_blocked = False
+            if self.client is not None:
+                self.client.token = ""
             self.client = None
             if self.sim is not None:
                 self.sim.stop()
@@ -2005,6 +2265,16 @@ def main():
     app = QApplication(sys.argv)
     app.setStyleSheet(QSS)
     app.setFont(QFont("Microsoft YaHei UI", 9))
+
+    # 窗口/任务栏图标：源码运行时取程序目录下的 图标.ico，打包后取 exe 内附带的
+    icon_dirs = [os.path.dirname(os.path.abspath(__file__))]
+    if getattr(sys, "frozen", False):
+        icon_dirs = [getattr(sys, "_MEIPASS", ""), os.path.dirname(sys.executable)] + icon_dirs
+    for d in icon_dirs:
+        p = os.path.join(d, "图标.ico") if d else ""
+        if p and os.path.exists(p):
+            app.setWindowIcon(QIcon(p))
+            break
 
     if getattr(sys, "frozen", False):
         base = os.path.dirname(sys.executable)
