@@ -12,8 +12,8 @@ android {
         applicationId = "com.recorder.minicam"
         minSdk = 24
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.2.0"
+        versionCode = 5
+        versionName = "0.7.0"
     }
 
     buildTypes {
@@ -40,4 +40,6 @@ dependencies {
     implementation("androidx.camera:camera-lifecycle:$cameraX")
     implementation("androidx.camera:camera-video:$cameraX")
     implementation("androidx.camera:camera-view:$cameraX")
+    // 生成直连热点的二维码（纯 Java 编码器，不依赖网络）
+    implementation("com.google.zxing:core:3.5.3")
 }

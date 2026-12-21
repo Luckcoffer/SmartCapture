@@ -1,210 +1,208 @@
 # SmartCapture · 手机拍摄端（MiniCam）项目说明
 
-> 本分支对应仓库的「手机端」部分；本目录是整理后的完整安卓工程，可直接用 Android Studio 打开或用 Gradle 命令行构建。
-> 整理时间：2026-12-18。来源工程：`D:\拍摄项目\AndroidStudio工程_MiniCam源码\`（源工程未改动）。
+> 本分支对应仓库的「手机端」部分（分支 `liuzhiyanzx-（手机拍摄端）`）。仓库根目录就是整理后的完整安卓工程，可直接用 Android Studio 打开，或用 Gradle 命令行构建。
+> 当前版本：**0.7.0**（versionCode **5**），更新日期：2026-12-21。
 
-## 1. 项目概述
+## 1. 版本与安装包
 
-MiniCam 是装在拍摄手机上的「拍摄端」安卓应用：在本机用 CameraX 驱动后置相机做录像与取帧预览，同时内置一个基于 `ServerSocket` 的轻量 HTTP 服务，让同一局域网内的控制端（电脑端「拍摄端控制台」或后续安卓控制端）通过 HTTP 接口远程开始/停止录制、查看实时预览、拉取片段并核对文件。
+| 项 | 内容 |
+|---|---|
+| 应用名 | 拍摄端（界面显示） / MiniCam（工程名、旧应用名） |
+| 包名 / applicationId | `com.recorder.minicam` |
+| 版本 | `versionName = "0.7.0"`，`versionCode = 5`（见 `app/build.gradle.kts`） |
+| 安装包位置 | 仓库根目录 `拍摄端手机版.apk` |
+| 安装包大小 | 4,778,480 字节（约 4.56 MB，debug 签名） |
+| SHA-256 | `1dbfb695a3ff4f7ede607d9ce83fd1e3fd6bd1d6374d527a0432d4242ca23fe` |
+| 系统要求 | Android 7.0（API 24）及以上，带后置摄像头的真机 |
 
-- 应用名：MiniCam；包名 / applicationId：`com.recorder.minicam`；版本：`0.2.0`（versionCode `1`）。
-- 界面：单 Activity（`MainActivity`），界面全部用代码搭建（`PreviewView` + `TextView`），竖屏锁定（`android:screenOrientation="portrait"`）、前台常亮（`FLAG_KEEP_SCREEN_ON`）。
-- 主要功能：
-  - 录像：CameraX `VideoCapture`，首选 FHD（不支持时回落到 SD 及以下），支持「开始录制 → 达到最大时长自动停止 / 手动停止 → 收尾完成」的完整状态机与回执。
-  - 实时预览：`ImageAnalysis` 分析流（请求 640×360，真机回落到 320×240）取最新帧，经 `/v1/preview.jpg` 以 JPEG 返回；重力传感器识别手机姿态，响应头带方向角（竖拍 / 横向两种握法 / 倒拿都正立）。
-  - 远程接口：健康检查、状态查询、开始/停止录制（幂等、回执、409 冲突码）、片段下载（sha256、时长、状态头）、事件日志。
-  - 本地留存：片段存手机应用外部目录；回执与事件日志存应用私有目录，进程被杀/断电后可恢复出 `FAILED / RECOVERED_NO_RECEIPT` 状态。
-- 网络：仅 HTTP 明文（`android:usesCleartextTraffic="true"`），默认端口 `8765`（`MainActivity` 常量 `PORT`），不需要账号或配对。
+- 安装：把 `拍摄端手机版.apk` 传到手机点开安装；原来的 MiniCam 可直接覆盖安装（保持同一签名即可覆盖）。
+- 安装包与源码同版本：安装包由本目录源码 `gradlew.bat assembleDebug` 打出，产物在 `app/build/outputs/apk/debug/app-debug.apk`。
+- 版本字段差异：`MainActivity.kt` 中的 `APP_VERSION` 常量目前仍为 `"0.6.0"`，因此 `/v1/health` 和回执里的 `app.version` 报 `0.6.0`，与 `versionName = 0.7.0` 不一致；接口和功能不受影响，是否统一后重打包待确认（见第 11 节）。
 
-## 2. 目录结构
+## 2. 功能概述
+
+MiniCam 是装在拍摄手机上的「拍摄端」安卓应用：在本机用 CameraX 驱动后置相机做录像、取帧预览与拍照，同时内置一个基于 `ServerSocket` 的轻量 HTTP 服务，让同一局域网内的控制端（电脑端「拍摄端控制台」、安卓「手机控制端」、鸿蒙「手机控制端」）通过 HTTP 接口远程开始/停止录制、查看实时预览、拉取片段、远程拍照，并核对文件。
+
+- 界面（「原味相机」改版）：全屏取景 + 顶部两枚状态胶囊 + 底部快门行与「片段 · 录制 · 日志」底栏；参数收进右下角弹出卡片；竖屏锁定、前台常亮。
+- 录像：CameraX `VideoCapture`，首选 FHD（不支持时回落 SD 及以下），支持「开始录制 → 达到最大时长自动停止 / 手动停止 → 收尾完成」的完整状态机与回执；本机快门也可直接录制（任务号 `L+yyyyMMdd-HHmmss`）。
+- 实时预览：`ImageAnalysis` 分析流取最新帧，经 `/v1/preview.jpg` 以 JPEG 返回；4 档清晰度（流畅 / 标准 / 高清 / 超清）可切换；重力传感器识别手机姿态，响应头带方向角（竖拍 / 横拍 / 倒拿都正立）。
+- 拍照：底部「录像 | 拍照」分段开关切换；拍照同时存手机相册 `Pictures/MiniCam` 与 App 内索引，支持控制端远程拍照（`/v1/photo/capture`、`/v1/photos`、`/v1/photo/file`）。
+- 片段管理：列表统计、首帧缩略图、系统播放器播放、单删 / 多选批量删 / 一键删除（同步清工作副本、相册副本、对应回执）。
+- 相册保存：录像收尾校验通过（DONE）后自动把成片复制进系统相册 `Movies/MiniCam/<任务>_<片段>.mp4`；工作副本超过保留时长（1 / 6 / 24 / 72 小时）后由启动清理任务删除，之后下载自动回退读相册。
+- 管理员密码 + 多机控制（0.3.0）：`/v1/auth/login` 验证密码并签发单会话令牌；除登录/登出外所有 `/v1/*` 接口都要带 `X-Session-Token`；参数卡片可改密码（出厂 `123456`，4–8 位数字）、查看已连接设备、手动断开。
+- 直连热点（0.7.0）：用系统 `LocalOnlyHotspot` 在拍摄端开一个只给控制端连的本地热点，页面显示热点名 / 密码 / 二维码（`minicam://wifi?ssid=...&pwd=...&port=8765`）；没开热点时面板先显示本机局域网 IP 与端口，可直接在控制端输入连接。
+- 本地日志：`filesDir/logs_cn.jsonl` 记录中文操作日志、停止后文件完成证明（收尾 / 大小 / 时长 / 首帧 / SHA-256 / 相册）、片段↔任务编号对照表、失败记录，支持导出。
+- 网络：仅 HTTP 明文（`android:usesCleartextTraffic="true"`），默认端口 `8765`（可在参数卡片改 1024–65535，保存在 `prefs.server_port`，改动后重启 HTTP 服务）。
+
+## 3. 目录结构
 
 ```
-手机拍摄端原码/
-├── README.md                       本文档（项目说明）
-├── settings.gradle.kts              工程名（MiniCam）、模块声明（:app）、仓库配置
-├── build.gradle.kts                 根构建脚本（只声明 Android 应用插件）
-├── gradle.properties                Gradle 全局参数（含中文路径开关 android.overridePathCheck=true）
-├── gradlew / gradlew.bat            Gradle Wrapper 启动脚本
-├── .gitignore                       根目录忽略规则
-├── gradle/                          构建配置目录
-│   ├── libs.versions.toml           版本目录（Android Gradle 插件版本）
+（仓库根目录 = 安卓工程根目录）
+├── README.md                          本文档（项目说明）
+├── 拍摄端手机版.apk                    最新安装包（0.7.0 / versionCode 5）
+├── zmh_识别                            仓库原有占位文件（1 字节，保留不动）
+├── settings.gradle.kts                工程名（MiniCam）、模块声明（:app）、仓库配置
+├── build.gradle.kts                   根构建脚本（只声明 Android 应用插件）
+├── gradle.properties                  Gradle 全局参数（含中文路径开关 android.overridePathCheck=true）
+├── gradlew / gradlew.bat              Gradle Wrapper 启动脚本
+├── .gitignore                         忽略规则（.gradle、build、local.properties、.idea 等）
+├── gradle/
+│   ├── libs.versions.toml             版本目录（Android Gradle 插件版本 agp = 9.5.0）
 │   └── wrapper/
-│       ├── gradle-wrapper.jar       Wrapper 程序
-│       └── gradle-wrapper.properties 固定 Gradle 9.6.0 及校验和
-└── app/                             唯一业务模块
-    ├── build.gradle.kts             模块构建配置（SDK 版本、应用 ID、依赖）
-    ├── .gitignore                   忽略模块 build 目录
+│       ├── gradle-wrapper.jar         Wrapper 程序
+│       └── gradle-wrapper.properties  固定 Gradle 9.6.0 及校验和
+└── app/                               唯一业务模块
+    ├── build.gradle.kts               模块构建配置（SDK 版本、应用 ID、版本号、依赖）
+    ├── .gitignore                     忽略模块 build 目录
     └── src/main/
-        ├── AndroidManifest.xml      清单：权限、应用/Activity 属性、竖屏、明文 HTTP
+        ├── AndroidManifest.xml        清单：权限、应用/Activity 属性、竖屏、明文 HTTP、FileProvider
         ├── java/com/recorder/minicam/
-        │   └── MainActivity.kt      全部业务代码（1231 行，单文件）
-        ├── keepRules/rules.keep     R8 混淆保留规则（AGP 自动收集，目前为空模板）
-        └── res/                     公共资源
-            ├── drawable/            启动图标矢量底图（ic_launcher_background / foreground）
-            ├── mipmap-anydpi-v26/   自适应图标描述（ic_launcher、ic_launcher_round）
-            ├── mipmap-{m,h,xh,xxh,xxxh}dpi/  各密度启动图标（webp）
-            ├── values/strings.xml   应用名（app_name = MiniCam）
-            ├── values/themes.xml    主题 Theme.MiniCam（Material.Light.NoActionBar）
-            └── xml/                 系统备份规则（backup_rules.xml、data_extraction_rules.xml）
+        │   ├── MainActivity.kt        主 Activity + HTTP 服务 + 录像/拍照/回执/鉴权/恢复（3627 行）
+        │   ├── CaptureUi.kt           全部界面层（主界面、参数卡片、日志页、片段页、热点面板等，2093 行）
+        │   ├── Hotspot.kt             直连热点（LocalOnlyHotspot）与热点二维码生成（176 行）
+        │   ├── Photos.kt              拍照、照片索引、相册保存与删除（274 行）
+        │   ├── Gallery.kt             录像成片存系统相册 / 删相册副本（193 行）
+        │   ├── Logs.kt                中文日志、完成证明、片段对照表、ClipRow（291 行）
+        │   └── Ui.kt                  配色、圆角背景、自定义控件（快门/缩略图/开关等，338 行）
+        ├── keepRules/rules.keep       R8 混淆保留规则（AGP 自动收集，目前为空模板）
+        └── res/
+            ├── drawable/              线性图标（ic_camera、ic_check、ic_chev、ic_film、ic_info、ic_log、
+            │                          ic_photos、ic_play、ic_share、ic_sliders、ic_trash、ic_video、ic_wifi、ic_x）
+            │                          与启动图标矢量底图 ic_launcher_background.xml
+            ├── mipmap-anydpi-v26/     自适应图标描述（ic_launcher、ic_launcher_round；前景指向 @mipmap/ic_launcher_foreground）
+            ├── mipmap-{m,h,xh,xxh,xxxh}dpi/
+            │                          ic_launcher.webp、ic_launcher_round.webp、ic_launcher_foreground.png
+            ├── values/strings.xml     应用名（app_name = 拍摄端）
+            ├── values/themes.xml      主题 Theme.MiniCam（深色黑底、状态栏白图标）
+            └── xml/                   备份/解包规则（backup_rules.xml、data_extraction_rules.xml）
+                                      与 FileProvider 路径（file_paths.xml，external-files-path Movies/clips/）
 ```
 
-归类方式说明：安卓 Gradle 工程对源码、资源、清单的路径有硬性约定（`src/main/java`、`src/main/res` 等），因此按「构建配置（根目录 + gradle/）→ 模块配置（app/）→ 清单与安全规则（AndroidManifest、keepRules）→ 功能源码（java/…）→ 公共资源（res/）→ 备份/图标等系统资源」分层归位，没有改动 Gradle 约定路径，保证任何 Android Studio 版本都能直接识别。
+归类说明：安卓 Gradle 工程对源码、资源、清单路径有硬性约定（`src/main/java`、`src/main/res` 等），本分支沿用仓库原有的根目录平铺分类（构建配置 + `app/` 模块），没有改动任何 Gradle 约定路径，也没有新增额外层级。
 
-## 3. 主要模块说明
-
-### 3.1 构建与配置
+## 4. 模块与文件用途
 
 | 文件 | 作用 |
 |---|---|
-| `settings.gradle.kts` | 仓库（google、mavenCentral、gradlePluginPortal）、`rootProject.name = "MiniCam"`、`include(":app")` |
-| `build.gradle.kts` | 根插件声明：`com.android.application`（`apply false`） |
-| `gradle/libs.versions.toml` | 仅保留 `agp = "9.5.0"` 与插件别名 |
-| `gradle.properties` | JVM 参数、并行/缓存/配置缓存开关；`android.overridePathCheck=true`（允许工程放在中文路径下构建） |
-| `app/build.gradle.kts` | `namespace/applicationId = com.recorder.minicam`、`compileSdk = release(37)`、`minSdk 24`、`targetSdk 37`、`versionName 0.2.0`、Java 11 源码/目标兼容、release 开启优化（`packageScope` 限定 androidx/kotlin/kotlinx） |
-| `gradle/wrapper/*` | Gradle 9.6.0 Wrapper（含 sha256 校验） |
+| `MainActivity.kt` | 生命周期与相机绑定（`Preview` + `VideoCapture` + `ImageAnalysis` + `ImageCapture`）；HTTP 服务 `ServerSocket`、路由与全部接口；录像状态机、回执落盘与恢复；鉴权（`handleLogin` / `handleLogout` / 单会话令牌）；照片接口与热点宿主桥接 |
+| `CaptureUi.kt` | 界面全部用代码搭建：主界面顶栏胶囊与快门行、参数卡片（端口 / 本机地址 / 服务状态 / 预览清晰度 / 管理员密码 / 多机控制 / 自动存相册 / 工作副本保留 / 直连热点 / 恢复默认参数）、数字键盘、日志页、片段页（含多选与删除确认）、拍照模式、热点面板（二维码 / 热点名 / 密码 / 未开热点时的局域网 IP 提示） |
+| `Hotspot.kt` | 封装 `WifiManager.startLocalOnlyHotspot`：状态 `OFF / STARTING / ON / FAILED`，读取系统分配的 SSID / 密码，失败时给出中文原因；用 zxing 在本机生成二维码位图，不联网 |
+| `Photos.kt` | 拍照落盘到 `Pictures/photos/`（App 外部私有目录）、维护 `filesDir/photos.json` 索引、复制到系统相册 `Pictures/MiniCam`、删除相册副本、读取缩略图 |
+| `Gallery.kt` | 录像成片发布到系统相册 `Movies/MiniCam/<任务>_<片段>.mp4`：Android 10+ 走 MediaStore（`IS_PENDING` 事务，失败回滚），Android 8/9 写公共目录并通知媒体扫描；提供删除相册副本 |
+| `Logs.kt` | 中文日志与格式化：`failReasonCn` / `galleryErrCn`、`LocalLog`（`filesDir/logs_cn.jsonl`，最多 600 条）、停止后文件完成证明（`ProofCard`）、片段↔任务编号对照表、片段列表行数据（`ClipRow`）、`CaptureHost` 接口 |
+| `Ui.kt` | 配色 `Palette`、圆角/渐变背景、`ShutterButton`、`RoundThumbView`、`ClipThumbView`、`ToggleSwitch` 等自绘控件 |
+| `app/build.gradle.kts` | `namespace/applicationId = com.recorder.minicam`、`compileSdk = release(37)`、`minSdk 24`、`targetSdk 37`、`versionCode 5`、`versionName "0.7.0"`、Java 11、依赖声明 |
+| `settings.gradle.kts` / `build.gradle.kts` | 仓库（google、mavenCentral、gradlePluginPortal）、`rootProject.name = "MiniCam"`、`include(":app")`；根插件 `com.android.application` |
+| `gradle.properties` | JVM 参数、并行/缓存/配置缓存开关；`android.overridePathCheck=true`（允许中文路径构建） |
 
-### 3.2 功能源码 `MainActivity.kt`（按代码内部分区）
+## 5. 对外 HTTP 接口（默认端口 8765）
 
-单文件按注释天然分为以下功能块（行号对应本目录文件）：
-
-| 行号（约） | 功能块 | 说明 |
-|---|---|---|
-| 1–88 | 导入、类声明、常量 | `APP_VERSION 0.2.0`、`PORT 8765`、`STORAGE_LOW_BYTES`（剩余空间低于 500 MB 拒录）等 |
-| 89–133 | 状态与字段 | `state` 状态机、`lock/cmdLock` 两把锁、当前任务/片段、幂等表 `processed`、回执缓存 `lastReceipt`、预览帧缓存（NV21、宽高、时间戳、帧序号、最近回执时间） |
-| 110–133 | 预览帧与方向字段 | `previewNv21/W/H/TsMono/TsEpoch/Seq`；`previewBaseRot`（CameraX 基准角）、`previewDeviceRot`（重力传感器姿态补偿）、防抖字段 |
-| 134–166 | 生命周期 | `onCreate`：亮屏标志、搭界面、加载上次回执、恢复检查、启动 HTTP 服务、注册重力传感器、申请权限并绑定相机；`onDestroy`：注销传感器、关闭线程池 |
-| 168–219 | 预览方向（竖拍/横拍自适应） | `registerGravityListener()`：读重力传感器（无则加速度计），换算手机姿态对应的顺时针旋转角 0/90/180/270，稳定 250 ms 才生效，平放时保持上次判断；`previewTotalRotation()` = 基准角 + 姿态补偿 |
-| 220–465 | 相机与录制 | `bindCamera()`：绑定 `Preview` + `VideoCapture(FHD 优先回落 SD)` + `ImageAnalysis(YUV_420_888, KEEP_ONLY_LATEST, 分辨率策略 640×360 最近优先)` 到 Activity 生命周期；`onRecordEvent()`：处理录制开始/进度/自动停止；`onFinalize()`：收尾产出回执（文件大小、sha256、时长、自动停止标志）并写盘；`failStart()`：启动失败回执 |
-| 466–522 | 帧分析（预览） | `onFrame()`：拷贝 YUV 为 NV21、记录基准旋转角、发布最新帧（最后写 `previewNv21` 作为发布标志）；`yuv420ToNv21()` 转换 |
-| 523–591 | HTTP 服务 | `startServer()`：在 0.0.0.0:8765 起 `ServerSocket` 并为每个连接开线程；`handleClient()`：解析请求行/头/体并交给 `route()`；`route()`：按方法与路径分发 |
-| 592–940 | 接口端点 | `buildHealth()`、`buildStatus()`、`handlePreview()`（YUV→JPEG 返回并附帧信息头与 `X-Frame-Rotation`）、`handleStart()`（参数校验、幂等、409 冲突、状态 `STARTING`、异步等录制真正开始）、`handleStop()`（停止、等收尾、回执）、`handleFileGet()`（片段下载与 `X-Clip-*` 头）、`handleEvents()`（事件日志文本） |
-| 941–1085 | 回执与恢复 | `startReceipt()`、`reject()`、`remember()`（幂等保存）、`recoverCheck()`（启动恢复检查，异常离开会生成 `FAILED / RECOVERED_NO_RECEIPT`）、`loadLastReceipt()/persistReceipt()`（`filesDir/receipts.jsonl`）、`logEvent()`（写入 `filesDir/events-<启动时刻>.jsonl`） |
-| 1086–1231 | 界面刷新与工具 | `refreshUi()` 更新状态文字与计时；`freeBytes()`、`localIp()`、`isValidId()`（任务 40 字符、片段 16 字符等）、`sha256()`、`probeDuration()`（读取 MP4 时长）；`readLine()/readFully()/parseQuery()` 及 `respondJson()/respond()/reason()` 原始 HTTP 读写 |
-
-### 3.3 对外 HTTP 接口（端口 8765）
+> 0.3.0 起：除 `POST /v1/auth/login` 与 `POST /v1/auth/logout` 外，下表所有接口都必须在请求头带 `X-Session-Token`（登录返回的 `token`）。没有会话或没带令牌返回 401 `AUTH_REQUIRED`；令牌对不上（被新设备接管）返回 401 `SESSION_REPLACED`。
 
 | 方法与路径 | 用途 | 关键返回 / 请求要点 |
 |---|---|---|
-| `GET /v1/health` | 健康与设备信息 | 品牌型号、安卓版本、应用版本、相机绑定与预览分辨率（`camera.preview`）、`camera.preview_rotation`、权限、状态、存储余量、`clock.mono_ms/epoch_ms` |
-| `GET /v1/status` | 运行状态 | `state`、`current`（任务/片段/已录时长/上限）、`last_receipt`、`permission`、存储余量、当前毫秒时钟 |
-| `GET /v1/preview.jpg` | 预览画面 | JPEG 字节；响应头 `X-Frame-Mono-Ms`、`X-Frame-Epoch-Ms`、`X-Frame-Width`、`X-Frame-Height`、`X-Frame-Seq`、`X-Frame-Rotation`（0/90/180/270，顺时针）；无帧返回 503 `NO_PREVIEW` |
-| `GET /v1/file?task_id=&segment_id=` | 下载片段 | `video/mp4`；头 `X-Clip-Sha256`、`X-Clip-Duration-Ms`、`X-Clip-State`（`DONE` / `FAILED` / `UNVERIFIED`）；不存在 404 `SEGMENT_NOT_FOUND` |
-| `GET /v1/events?tail=200` | 事件日志 | `text/plain`，JSON 行，`tail` 取最后 N 条（1–2000） |
-| `POST /v1/record/start` | 开始录制 | JSON：`request_id`、`task_id`、`segment_id`、`max_duration_ms`、可选 `precondition`；幂等重放同一 `request_id`；进行中 409 `ALREADY_RECORDING`；片段已存在 409 `SEGMENT_EXISTS`；`accepted` 只代表受理，完成以回执 `state=DONE` 为准 |
+| `POST /v1/auth/login` | 验证管理员密码并接入 | `{"password","device":{"id","name","type"}}`；200 返回 `token / client / replaced / single_session`；密码错 401 `WRONG_PASSWORD`（带 `attempts_left`）；连错 5 次锁 30 秒，429 `TOO_MANY_ATTEMPTS` |
+| `POST /v1/auth/logout` | 控制端主动下线（只下线自己） | 需带 `X-Session-Token` |
+| `GET /v1/health` | 健康与设备信息 | 品牌型号、安卓版本、应用版本、`camera{bound,preview,preview_level,preview_target,preview_quality,preview_rotation}`、`permission`、`photo{supported,ready,busy,mode}`、`hotspot{active,state,ssid}`、`state`、`ip`、`port`、`auth{required,single_session,connected}`、`storage_free_bytes`、`clock{epoch_ms,mono_ms}` |
+| `GET /v1/status` | 运行状态 | `state`、`current{task_id,segment_id,max_duration_ms,elapsed_ms}`、`last_receipt`、`permission`、`storage_free_bytes`、`now_epoch_ms / now_mono_ms` |
+| `GET /v1/preview.jpg` | 预览画面 | JPEG 字节；响应头 `X-Frame-Mono-Ms`、`X-Frame-Epoch-Ms`、`X-Frame-Width`、`X-Frame-Height`、`X-Frame-Seq`、`X-Frame-Rotation`（0/90/180/270，顺时针）、`X-Preview-Level`、`X-Preview-Quality`；无帧 503 `NO_PREVIEW` |
+| `POST /v1/preview/config` | 切换预览清晰度 | `{"level":"smooth|standard|hd|ultra"}`；录制中 409 `BUSY_RECORDING`；返回 `level / target / quality / effective` |
+| `GET /v1/clips` | 只读片段列表（给控制端「片段」页） | `clips[]`（`task_id`、`segment_id`、`playable`、`state`、`fail_reason`、`duration_ms`、`size_bytes`、`sha256`、`finalized_epoch_ms`、`gallery_saved`、`gallery_relative_path`、`gallery_error`）、`current`、`storage_free_bytes` |
+| `GET /v1/file?task_id=&segment_id=` | 下载录像片段 | `video/mp4`；头 `X-Clip-Sha256`、`X-Clip-Duration-Ms`、`X-Clip-State`（`DONE` / `FAILED` / `UNVERIFIED`）、`X-Clip-Source`（`gallery` / `working`）；不存在 404 `SEGMENT_NOT_FOUND` |
+| `POST /v1/record/start` | 开始录制 | `request_id`、`task_id`、`segment_id`、`max_duration_ms`（限制 5000–60000）、可选 `precondition`；幂等重放同一 `request_id`；进行中 409 `ALREADY_RECORDING`；片段已存在 409 `SEGMENT_EXISTS`；`accepted` 只代表受理，完成以回执 `state=DONE` 为准 |
 | `POST /v1/record/stop` | 停止录制 | 返回并持久化收尾回执（`DONE` / `FAILED` 与 `fail_reason`） |
+| `POST /v1/gallery/save` | 重试把某段成片存拍摄端相册 | `{"task_id","segment_id"}`；失败 403 权限 / 500 其它，响应带 `gallery` |
+| `POST /v1/photo/capture` | 远程拍一张照片 | 同步等待（最多 15 秒）；正在录制 409 `BUSY_RECORDING`；不支持 409 `PHOTO_UNSUPPORTED`；无权限 403 `PERMISSION_DENIED`；返回照片名 / 尺寸 / 大小 / 是否已存相册 |
+| `GET /v1/photos` | 列出拍过的照片 | `photos[]`、`count`、`total_bytes`、`photo_supported`、`photo_ready`、`capture_mode`、`capture_busy` |
+| `GET /v1/photo/file?name=IMG_...jpg[&thumb=1]` | 取照片原图或缩略图 | JPEG；`thumb=1` 返回最长边 480 的缩略图（缓存）；不存在 404 `PHOTO_NOT_FOUND` |
+| `GET /v1/events?tail=200` | 事件日志 | `text/plain`，JSON 行，`tail` 取最后 N 条（1–2000） |
 
-### 3.4 本机数据位置
+## 6. 本机数据位置
 
-- 录制片段：`getExternalFilesDir(Environment.DIRECTORY_MOVIES)/clips/<task_id>/<segment_id>.mp4`。
-- 回执记录：`filesDir/receipts.jsonl`（每次回执追加一行，启动时读最后一行恢复状态）。
-- 事件日志：`filesDir/events-<启动时间戳>.jsonl`（每次启动一个新文件）。
+| 数据 | 位置 |
+|---|---|
+| 录像工作副本 | `getExternalFilesDir(Movies)/clips/<task_id>/<segment_id>.mp4` |
+| 录像回执记录 | `filesDir/receipts.jsonl`（每次回执追加一行，启动时读最后一行恢复状态） |
+| 录像相册副本 | 系统相册 `Movies/MiniCam/<task_id>_<segment_id>.mp4` |
+| 拍照工作副本 | `getExternalFilesDir(Pictures)/photos/IMG_yyyyMMdd-HHmmss.jpg` |
+| 照片索引 | `filesDir/photos.json` |
+| 照片相册副本 | 系统相册 `Pictures/MiniCam/` |
+| 事件日志 | `filesDir/events-<启动时间戳>.jsonl`（每次启动一个新文件） |
+| 中文操作日志 | `filesDir/logs_cn.jsonl`（最多 600 条） |
+| 相册保存重试队列 | `filesDir/gallery_pending.json` |
+| 界面配置（SharedPreferences `minicam`） | `server_port`、`preview_level`、`auto_gallery`、`gallery_ttl_ms`、`local_seg_seq`、`admin_pin` |
 
-### 3.5 依赖
+## 7. 权限说明（`AndroidManifest.xml`）
+
+| 权限 | 用途 |
+|---|---|
+| `CAMERA` | 相机预览、录像、拍照 |
+| `INTERNET` | 监听局域网 HTTP 服务 |
+| `ACCESS_LOCAL_NETWORK` | Android 17（API 37）起接受控制端局域网 TCP 连接需要，属于「附近的设备」权限组 |
+| `CHANGE_WIFI_STATE`、`ACCESS_WIFI_STATE` | 直连热点（`LocalOnlyHotspot`）开关与读取热点配置 |
+| `NEARBY_WIFI_DEVICES`（`neverForLocation`） | Android 13+ 开直连热点 / 读取热点信息 |
+| `ACCESS_FINE_LOCATION`、`ACCESS_COARSE_LOCATION`（`maxSdkVersion=32`） | Android 11/12 开热点用 |
+| `WRITE_EXTERNAL_STORAGE`（`maxSdkVersion=28`） | 仅 Android 8/9 写公共相册目录；Android 10+ 用 MediaStore 免权限 |
+
+- `FileProvider` 授权 `${applicationId}.fileprovider`，路径配置在 `res/xml/file_paths.xml`（`external-files-path` 的 `Movies/clips/`），供片段管理器把工作副本交给系统播放器播放。
+- 清单设置 `allowBackup="false"`、`usesCleartextTraffic="true"`、`screenOrientation="portrait"`；启动 Activity 为 `.MainActivity`。
+
+## 8. 依赖与构建环境
 
 | 依赖 | 版本 | 用途 |
 |---|---|---|
-| `com.android.application`（AGP，内置 Kotlin 编译支持） | 9.5.0 | 构建插件，工程不再单独声明 Kotlin 插件 |
+| Android Gradle Plugin（`com.android.application`，内置 Kotlin 编译支持） | 9.5.0 | 构建插件 |
 | `androidx.core:core-ktx` | 1.13.1 | 核心扩展 |
 | `androidx.activity:activity-ktx` | 1.9.0 | Activity 与权限申请结果 API |
 | `androidx.camera:camera-core / camera-camera2 / camera-lifecycle / camera-video / camera-view` | 1.3.4 | 相机预览、录像、帧分析 |
+| `com.google.zxing:core` | 3.5.3 | 生成直连热点二维码（纯 Java，离线） |
 
-## 4. 环境要求
+| 环境项 | 要求 |
+|---|---|
+| JDK | JDK 21（已验证 Temurin 21.0.13.1） |
+| Gradle | Wrapper 固定 9.6.0（首次构建需联网，或已有本地缓存） |
+| Android SDK | 需 Platform 37（`compileSdk = release(37)`）及构建工具；`ANDROID_HOME` 指向 SDK，或在本机新建不入库的 `local.properties` |
+| 工程路径 | 允许中文路径，依赖 `gradle.properties` 中的 `android.overridePathCheck=true` |
 
-| 项           | 要求 / 本机验证情况                                                                                                                                                                             |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| JDK         | 已验证 **Temurin JDK 21.0.13.1**（本机路径 `C:\Users\Administrator\Work Time\jdk21\jdk-21.0.13.1+2`）。AGP 9.5.0 / Gradle 9.6.0 对 JDK 的最低版本要求未从工程文件确认（**待补充**，以官方兼容表为准）                           |
-| Gradle      | Wrapper 固定 **9.6.0**（首次构建需联网下载，或已有 `~/.gradle/wrapper/dists` 缓存）                                                                                                                        |
-| Android SDK | 需安装 **Platform 37**（`compileSdk = release(37)`）及对应构建工具；SDK 路径由 Android Studio 自动写入 `local.properties`，命令行构建可用环境变量 `ANDROID_HOME`（本机 `C:\Users\Administrator\AppData\Local\Android\Sdk`） |
-| 构建工具 IDE    | Android Studio（工程由较新版本模板生成，本机仅见 `AndroidStudio2026.2.3` 的用户目录痕迹，最低要求**待补充**）                                                                                                            |
-| 依赖下载        | 需要能访问 `google()`、`mavenCentral()`、`gradlePluginPortal()`（首次构建）                                                                                                                          |
-| 运行设备        | Android 7.0（API 24）及以上、带后置摄像头的真机；模拟器无真实相机，预览/录制无法反映真机行为                                                                                                                                 |
-
-## 5. 运行 / 构建步骤
-
-### 5.1 Android Studio（推荐）
-
-1. Android Studio → Open，选择 `D:\拍摄项目\手机拍摄端原码`（作为工程根目录）。
-2. 等待 Gradle Sync 完成（第一次会生成 `local.properties`）。
-3. 连接手机（开启 USB 调试），点 Run ▶ 安装运行；首次启动会申请相机权限，需点允许。
-
-### 5.2 命令行（本目录已用此方式验证通过）
+命令行构建（本机示例路径按实际替换）：
 
 ```bat
-cd /d D:\拍摄项目\手机拍摄端原码
 set JAVA_HOME=C:\Users\Administrator\Work Time\jdk21\jdk-21.0.13.1+2
 set ANDROID_HOME=C:\Users\Administrator\AppData\Local\Android\Sdk
 gradlew.bat assembleDebug
 ```
 
-- 产物：`app\build\outputs\apk\debug\app-debug.apk`（debug 签名，约 4.2 MB）。
-- 安装：`adb install -r app\build\outputs\apk\debug\app-debug.apk`（本机 adb 在 SDK 的 `platform-tools` 下）。
-- 若不想设 `ANDROID_HOME`，可在工程根目录新建 `local.properties`，内容一行：
-  `sdk.dir=C\:\\Users\\Administrator\\AppData\\Local\\Android\\Sdk`（此文件是本机路径，默认不入库）。
-- 本次验证结果：`assembleDebug` 成功（Kotlin 只有一条工程原有的 `Condition is always 'true'` 警告，位于 `MainActivity.kt` 第 369 行附近，不影响功能）；生成的 APK 内已确认包含 `X-Frame-Rotation`、`preview_rotation` 与 `MainActivity`。
+- 产物：`app\build\outputs\apk\debug\app-debug.apk`。
+- Android Studio：直接 Open 本目录，等待 Sync 后运行；首次启动需授予相机与「附近的设备」权限。
+- 使用提醒：拍摄端必须保持前台、屏幕常亮（退到后台或锁屏后 CameraX 解绑相机，不再出新帧，控制端会显示「画面停滞」）；控制端填 `手机IP : 端口` 并输入拍摄端当前的管理员密码（出厂 `123456`）。
 
-### 5.3 手机上的使用方式
+## 9. 版本记录（0.2.0 → 0.7.0）
 
-1. 打开 MiniCam，授予相机权限，保持 **应用在前台、屏幕常亮**（退到后台或锁屏后 CameraX 会解绑相机，预览不再出新帧，接口会一直返回最后一帧）。
-2. 手机与电脑/控制端手机连同一个 Wi-Fi，记下手机 IP（应用界面会显示），控制端填 `手机IP : 8765` 即可连接。
+> 以下按能力累积整理，接口只增不改，老版本控制端遇到缺少的新接口会给出提示。
 
-## 6. 注意事项
+- **0.2.0 基线**：单文件 `MainActivity.kt`；录像、实时预览、回执/事件接口；竖拍/横拍自适应（`X-Frame-Rotation`、`camera.preview_rotation`）；成片自动存相册 `Movies/MiniCam`（`gallery` 字段、`/v1/gallery/save`）；预览清晰度 4 档（`/v1/preview/config`）并按相机实际支持的分析尺寸选档；工作副本 TTL 清理与从相册回读；`GET /v1/clips` 只读片段列表。
+- **界面改版与片段页（0.2.0 之后、0.4.0 之前陆续加入，与版本号未逐项对应）**：全屏取景「原味相机」界面（顶栏胶囊 + 快门行 + 参数卡片 + 日志页 + 片段管理器）；本机快门直接录制；参数卡片可改端口（运行时 `serverPort`）、预览清晰度、自动存相册、工作副本保留时长；中文日志页与停止后文件完成证明；片段页单删 / 多选批量删 / 一键删除（同步清工作副本、相册副本、对应回执，正在录制的那段不删）。
+- **0.3.0 管理员密码 + 多机控制**：参数卡片可改管理员密码（出厂 `123456`，4–8 位数字）；新增 `/v1/auth/login`、`/v1/auth/logout`，单会话令牌 `X-Session-Token`，新设备接入替换旧会话（旧设备 401 `SESSION_REPLACED`）；参数卡片显示已连接设备并可【断开】；`/v1/health` 增加 `auth`；连续错 5 次锁 30 秒。
+- **0.4.0 录像 / 拍照双模式**：底部「录像 | 拍照」分段开关；拍照同时存相册与 App 内索引（`Photos.kt`）；片段页按「全部 / 视频 / 照片」筛选，看照片浮层支持存相册 / 分享 / 删除；录像与拍照共用后置相机，录制中不能切模式。
+- **0.5.0 远程拍照接口**：新增 `/v1/photo/capture`、`/v1/photos`、`/v1/photo/file`（原图 / 缩略图），`/v1/health` 增加 `photo{supported,ready,busy,mode}`；录制中拒绝拍照；供手机控制端「拍照」页使用。
+- **0.6.0 直连热点 + 二维码**（versionCode 4）：新增 `Hotspot.kt`（`WifiManager.startLocalOnlyHotspot`）与热点面板，显示热点名 / 密码 / 二维码（`minicam://wifi?ssid=..&pwd=..&port=8765`，zxing 3.5.3 离线生成）；新增 `CHANGE_WIFI_STATE / ACCESS_WIFI_STATE / NEARBY_WIFI_DEVICES` 等权限；`/v1/health` 增加 `hotspot{active,state,ssid}`。
+- **0.7.0 直连面板显示局域网地址**（versionCode 5）：没开热点时面板先显示本机地址卡片（局域网 IP + 端口、管理员密码出厂提示）与同一 Wi-Fi 下的连接说明，没连 Wi-Fi 时提示先连路由器或开热点；已开热点仍按原二维码 / 热点名 / 密码逻辑；`localIp()` 优先取 `wlan / eth / swlan / ap` 的站点内 IPv4，跳过 `rmnet / ccmni / tun / dummy / p2p`，避免把移动数据地址当成局域网 IP。
 
-- **中文路径**：工程位于 `D:\拍摄项目\手机拍摄端原码`，路径含中文，`gradle.properties` 里必须保留 `android.overridePathCheck=true`，否则 AGP 会直接拒绝构建。
-- **前台限制**：MiniCam 的预览帧只在应用前台时更新；电脑端看到「画面停滞」时应先点亮手机并让 MiniCam 回到前台。
-- **预览分辨率**：由手机 CameraX 决定（代码请求 640×360，本机实测的 MI 9 回落到 320×240，`/v1/health` 的 `camera.preview` 会如实上报），不是电脑端能改的。
-- **竖拍/横拍方向**：`X-Frame-Rotation` 的含义是「控制端要把这帧顺时针转多少度才是正的」，0/90/180/270；`X-Frame-Width/Height` 仍是原始缓冲的宽高（竖拍时仍是横的，如 320×240）。
-- **明文 HTTP**：清单里 `usesCleartextTraffic="true"`，只适合局域网内使用，不要暴露到公网。
-- **录制上限**：`POST /v1/record/start` 的 `max_duration_ms` 在代码中被限制在 5000–60000 毫秒；手机剩余存储低于 500 MB 会拒绝录制（`STORAGE_LOW`）。
-- **进程被杀后的状态**：重新打开应用后若发现上次没有正常收尾，状态会置为 `FAILED`、`fail_reason = RECOVERED_NO_RECEIPT`，该次残留文件不能当作有效原片。
-- **release 构建**：`app/build.gradle.kts` 没有配置 release 签名，`assembleRelease` 产物未签名，不能直接安装（见第 7 节）。
-- **不要删除** `keepRules/rules.keep`、`xml/backup_rules.xml`、`xml/data_extraction_rules.xml`、`values/themes.xml`、mipmap/drawable 图标：分别被 AGP/R8 或 `AndroidManifest.xml` 引用，删除会导致构建失败或安装异常。
+## 10. 本次仓库整理与核对（2026-12-21）
 
-## 7. 待补充（无法从代码直接确认的信息）
+- **同步源码**：用 `D:\拍摄项目\拍摄项目工程版\手机拍摄端\` 的 0.7.0 工程整体替换原 0.2.0 单文件版本；沿用本分支原有根目录平铺层级（根目录放 Gradle 配置与安装包，`app/` 放模块），没有移动 / 重命名既定目录。
+- **更新安装包**：`拍摄端手机版.apk` 由 13,611,590 字节（0.2.0）更新为 4,778,480 字节（0.7.0 / versionCode 5），覆盖到仓库根目录。
+- **更新文件**：`app/build.gradle.kts`（版本 0.7.0 / 5、新增 zxing 依赖）、`AndroidManifest.xml`（热点与局域网权限、FileProvider）、`MainActivity.kt`（扩至 3627 行）、启动图标资源（`ic_launcher_background.xml`、各密度 `ic_launcher*.webp`、新增各密度 `ic_launcher_foreground.png`、`mipmap-anydpi-v26/*.xml` 改指 `@mipmap/ic_launcher_foreground`）、`strings.xml`（app_name 改为「拍摄端」）、`themes.xml`（深色主题）。
+- **新增文件**：`CaptureUi.kt`、`Gallery.kt`、`Hotspot.kt`、`Logs.kt`、`Photos.kt`、`Ui.kt`；`res/drawable/ic_camera|check|chev|film|info|log|photos|play|share|sliders|trash|video|wifi|x.xml`；各密度 `ic_launcher_foreground.png`；`res/xml/file_paths.xml`。
+- **删除文件**：`app/src/main/res/drawable/ic_launcher_foreground.xml`（旧版矢量前景图标，0.7.0 已改用 `mipmap-*/ic_launcher_foreground.png`，避免同名资源重复）。
+- **保留未动**：`zmh_识别`（分支原有占位文件）、`.gitignore`、`gradle.properties`（含 `android.overridePathCheck=true`）、`gradlew(.bat)`、`gradle/wrapper/*`、`gradle/libs.versions.toml`、`keepRules/rules.keep`、`values/backup_rules.xml`、`data_extraction_rules.xml`。
+- **未入库（本机生成物）**：`build/`、`app/build/`、`.gradle/`、`.kotlin/`、`.idea/`、`local.properties`（均已被 `.gitignore` 忽略，仓库中不存在）。
+- **核对结果**：仓库内工程文件清单与本地 0.7.0 工程逐项一致（除本 README 与分支保留的 `zmh_识别`、安装包）；未发现重复文件、失效引用或路径不一致。
 
-1. **release 发布签名**：工程里没有 keystore / `signingConfigs`，正式发布用的签名方式与密钥保管方式待补充。
-2. **JDK 与 Android Studio 的最低版本**：仅验证了 JDK 21 可构建；AGP 9.5.0 / Gradle 9.6.0 官方要求的最低 JDK 版本待以官方说明确认；工程所用的 Android Studio 具体版本待确认（本机用户目录仅见 `AndroidStudio2026.2.3`）。
-3. **接口契约的权威文档**：本目录不含契约文档，字段语义以 `D:\拍摄项目\刘智研-拍摄端接入包\01_拍摄端接口契约_v0.1.md` 为准；该文档是否为团队最终版本待确认。
-4. **真机兼容性**：目前只确认了小米 9 / 安卓 11 一类线索（`APP_VERSION 0.2.0` 的适配背景），其他品牌机型上的相机分辨率回落、重力方向表现是否一致待实测补充。
-5. **包名与图标**：`com.recorder.minicam` 是否为最终正式包名、启动图标是否沿用模板默认图标，待确认。
-6. **`MainActivity.kt` 第 369 行附近**编译警告 `Condition is always 'true'`：原工程即存在，本次整理未改业务代码，其是否为有意写法待确认。
-7. **Temurin JDK 21 安装包来源**：本机现成的 JDK 是整理过程中从清华镜像下载解压的（`C:\Users\Administrator\Work Time\jdk21\`），团队其他电脑需要自备 JDK，安装方式待补充。
+## 11. 已知差异与待确认
 
-## 8. 本次整理记录
-
-### 8.1 未纳入整理目录（本机生成物 / 机器相关文件）
-
-| 文件或目录 | 原因 |
-|---|---|
-| `build/`、`app/build/` | Gradle 构建产物（含 APK、中间文件，约 70 MB） |
-| `.gradle/`、`.kotlin/`、`.idea/` | Gradle/Kotlin/IDE 缓存与个人 IDE 配置 |
-| `local.properties` | 本机 Android SDK 路径，Android Studio 打开工程会自动重建；命令行可用 `ANDROID_HOME` 代替 |
-
-### 8.2 已清理的模板冗余（源工程仍保留原样，可回溯）
-
-| 文件 / 配置 | 处理 | 依据 |
-|---|---|---|
-| `app/build.gradle.kts` 中 Compose 插件、`buildFeatures.compose`、Compose/测试模板依赖；`gradle/libs.versions.toml` 对应条目；根 `build.gradle.kts` 的 `kotlin.compose` 插件 | 删除 | `MainActivity` 全部为原生 View 代码，工程里没有任何 Compose 源码或引用；删除后 debug APK 由 13.6 MB 降到约 4.2 MB，构建通过 |
-| `app/src/main/res/values/colors.xml` | 删除 | 模板自带调色板（purple/teal 等），全工程无任何引用 |
-| `gradle/gradle-daemon-jvm.properties`、`settings.gradle.kts` 中的 foojay 工具链解析插件 | 删除 | 原文件要求 Gradle 守护进程使用 JDK 25 并在缺失时联网下载；本机无 JDK 25 且下载失败导致无法构建，移除后用本机 JDK 21 构建通过 |
-| `app/src/test/`、`app/src/androidTest/` 示例测试及测试依赖、`testInstrumentationRunner` | 删除 | 模板示例测试（仅断言 `4 = 2+2` 与包名），与业务无关；整理过程中 `testDebugUnitTest` 在 AGP 9.5.0 + Gradle 9.6.0 下报「Failed to execute test class」且原因未查明（记入待补充） |
-
-### 8.3 统一命名与引用
-
-| 位置 | 原值 | 整理后 | 同步修改的引用 |
-|---|---|---|---|
-| `settings.gradle.kts` 的 `rootProject.name` | `My Application` | `MiniCam` | 无其他引用 |
-| `res/values/themes.xml` 主题名 | `Theme.MyApplication` | `Theme.MiniCam` | `AndroidManifest.xml` 中 `<application>` 与 `<activity>` 两处 `@style/Theme.MyApplication` 已同步改为 `@style/Theme.MiniCam` |
-| 测试源码目录 | `com/example/myapplication/` 目录下却声明 `package com.recorder.minicam` | 先移到 `com/recorder/minicam/` 对齐包名，后整体作为模板示例清理（见 8.2） | — |
-
-### 8.4 保持原样
-
-- `MainActivity.kt` 与源工程逐字节一致（未改动任何逻辑、新增字段与接口均在，包含 2026-12-18 加入的预览方向 `X-Frame-Rotation` / `preview_rotation`）。
-- `AndroidManifest.xml` 除主题名外未改：权限（CAMERA、INTERNET）、竖屏、明文 HTTP、`allowBackup="false"`、图标与备份规则引用全部保留。
-- `keepRules/rules.keep`、`res/xml/backup_rules.xml`、`res/xml/data_extraction_rules.xml`、全部启动图标资源、`strings.xml`、`gradle/wrapper/*`、`gradlew(.bat)`、`.gitignore`、`gradle.properties`（含 `android.overridePathCheck=true`）均保留。
-- 用途明确但本次未改动的保留项：`keepRules/rules.keep` 目前为空规则，保留是因为 AGP 会自动收集该目录下的 R8 规则，后续需要混淆保留时可在此追加。
-
-### 8.5 整理后校验
-
-- 文件清单：共 33 个文件（含本说明文档，工程文件 32 个，合计约 295 KB），无 `build/`、`.gradle/`、`.idea/`、`local.properties` 等本机残留。
-- 构建校验：在本目录执行 `gradlew.bat assembleDebug` → `BUILD SUCCESSFUL`，产物 `app-debug.apk`（4,159,798 字节）；校验后已删除本次构建产生的 `build/`、`app/build/`、`.gradle/`、`.kotlin/` 目录，目录保持纯源码状态。
-- 与源工程对照：`MainActivity.kt` 内容一致；清单、主题、版本目录、模块脚本的改动均已在上表列明。
+1. **`APP_VERSION` 与 `versionName` 不一致**：`MainActivity.kt` 的 `APP_VERSION` 仍为 `"0.6.0"`，`app/build.gradle.kts` 的 `versionName` 为 `"0.7.0"`；`/v1/health`、回执、`/v1/photos` 里的 `app.version` 会报 `0.6.0`。需确认是否把常量改为 `0.7.0` 并重打安装包（本次整理未改动业务代码与安装包内容）。
+2. **真机验证范围**：0.2.0 的录像 / 预览 / 回执 / 拉片链路曾在小米 9（Android 11）真机实测；后续的界面改版、拍照、片段删除以及 0.6.0 / 0.7.0 的直连热点均完成编译打包，但未逐项真机复测，首次使用建议按「拍照 → 片段删除 → 直连热点 / 未开热点时按 IP 直连」顺序过一遍。
+3. **直连热点的机型差异**：个别厂商不允许应用开 `LocalOnlyHotspot` 时页面会显示中文原因，可改用系统个人热点或同一路由器；Android 11/12 首次开热点需授予位置信息权限。
+4. **release 签名**：工程未配置 `signingConfigs`，`assembleRelease` 产物未签名，正式发布签名方式待补充。
+5. **接口契约**：字段语义以团队接口契约文档为准；本仓库仅包含代码与说明，未包含契约文档。
