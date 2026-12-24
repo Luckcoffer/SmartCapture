@@ -1,6 +1,6 @@
 # SmartCapture · K40 Pro 端侧商品视觉
 
-周明昊维护的 Python 视觉分支 `feature/zmh-shibie`。计算手机接收 MiniCam 的 JPEG 预览，在 Termux 内定位和跟踪一个商品盒，输出中心偏差、身份估计、清晰度及构图状态。调度组决定是否拍摄，控制组执行获准动作，剪辑组读取原片候选区间。
+周明昊维护的 Python 视觉分支 `feature/zmh-shibie`。计算手机接收 MiniCam 的 JPEG 预览，在 Termux 内定位和跟踪一个商品盒，输出中心偏差、身份估计、清晰度及构图状态。控制组执行获准动作。
 
 **当前状态**　已跑通电脑摄像头 → K40 Pro 推理 → 电脑回显。正面跟踪可用于联调，窄侧面、拿远、遮挡后仍会丢锁。最新版接口已做本地回归，真实双机网络、ESP32 机械臂和五轮整机盲测尚未验收。
 
@@ -94,4 +94,4 @@ bash ~/filming_robot_yolo/detect.sh 192.168.1.101 --port 8765 --task-id T004 --t
 | training/ | 数据清单、训练、评估和实验结果 |
 | docs/ | 联调协议、问题记录及验收说明 |
 
-团队按人分支开发，本分支沿用 demo_redmi_k40_pro 的工程基础。提交前执行快速验证。改协议时同步更新接口文档和兼容性测试。不要提交 keys/、runs/、tmp/、用户原片、训练缓存或本机配置。模型变更需记录来源、哈希和对照指标。旧版 C++ 独立维护在 [feature/zmh-nanotrack-cpp](https://github.com/Luckcoffer/SmartCapture/tree/feature/zmh-nanotrack-cpp)。
+团队按人分支开发，本分支沿用 demo_redmi_k40_pro 的工程基础。提交前执行快速验证。改协议时同步更新接口文档和兼容性测试。不要提交 keys/、runs/、tmp/、用户原片、训练缓存或本机配置。模型变更需记录来源、哈希和对照指标。
