@@ -4,10 +4,10 @@ PC-side UDP 9876 debug & test sender for ESP32 4-axis mechanical arm.
 Supports:
   - Team tracking protocol (`servo_delta`): left, right, up, down, occluded
   - Direct 4-axis single-joint jogging (`servo_axis`):
-      axis0_pos / axis0_neg   (0号轴：底座左右旋转)
-      axis1_pos / axis1_neg   (1号轴：大臂前后摆动)
-      axis2_pos / axis2_neg   (2号轴：小臂前后摆动)
-      axis3_pos / axis3_neg   (3号轴：腕部上下俯仰)
+      axis0_pos / axis0_neg   (0号轴:底座左右旋转)
+      axis1_pos / axis1_neg   (1号轴:大臂前后摆动)
+      axis2_pos / axis2_neg   (2号轴:小臂前后摆动)
+      axis3_pos / axis3_neg   (3号轴:腕部上下俯仰)
   - Viewpoint presets (`move_to_viewpoint`): home, front, side
   - Emergency stop: stop
 
@@ -76,7 +76,7 @@ def main() -> int:#结束返回0
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.settimeout(2.0)
     addr = (args.ip, args.port)
-    seq = int(time.time() * 100) % 100000
+    seq = int(time.time() * 100)
 
     if args.cmd in ("left", "right", "up", "down"):
         deg = 5.0 if args.deg is None else args.deg
