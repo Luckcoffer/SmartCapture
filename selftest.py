@@ -18,8 +18,10 @@ import sys
 import threading
 import time
 import traceback
+import urllib.parse
 from pathlib import Path
 
+import esp_link
 from liveview import LiveViewServer
 from minicam_lib import (
     FrameFeed, MiniCamClient, RunLogger, iter_frames, new_request_id, observe,
@@ -368,6 +370,134 @@ def test_live_view_server(tmp: str) -> None:
             srv.stop()
 
 
+def test_esp_link_ping_and_heartbeat(tmp: str) -> None:
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def do_GET(self):  # noqa: N802
+            parsed = urllib.parse.urlparse(self.path)
+            if parsed.path == "/api/ping":
+                q = urllib.parse.parse_qs(parsed.query)
+                seq = int((q.get("seq") or ["-1"])[0])
+                body = json.dumps({"ok": True, "type": "pong", "seq": seq,
+                                   "uptime_ms": 1234, "rssi": -50,
+                                   "free_heap": 100000}).encode("utf-8")
+            elif parsed.path == "/api/status":
+                body = json.dumps({"ok": True, "name": "fake-esp"}).encode("utf-8")
+            else:
+                self.send_response(404)
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    srv.daemon_threads = True
+    th = threading.Thread(target=srv.serve_forever,
+                          kwargs={"poll_interval": 0.05}, daemon=True)
+    th.start()
+    try:
+        port = srv.server_address[1]
+        res = esp_link.ping_once("127.0.0.1", port, seq=7, timeout=2.0)
+        assert res["ok"] is True and res["resp"]["seq"] == 7 and res["rtt_ms"] >= 0, res
+        st = esp_link.get_status("127.0.0.1", port, timeout=2.0)
+        assert st["ok"] is True and st["data"]["name"] == "fake-esp", st
+    finally:
+        srv.shutdown()
+        srv.server_close()
+        th.join(timeout=2)
+
+    hb = esp_link.parse_heartbeat(
+        b'{"type":"esp_heartbeat","name":"x","ip":"192.168.43.5","port":8080,'
+        b'"rssi":-60,"battery":88,"extra":{"a":1}}')
+    assert hb and hb["ip"] == "192.168.43.5" and hb["port"] == 8080, hb
+    # 新增字段应原样保留（向后兼容）
+    assert hb.get("battery") == 88 and hb.get("extra") == {"a": 1}, hb
+    assert esp_link.parse_heartbeat(b"not json") is None
+    assert esp_link.parse_heartbeat(b'{"type":"other"}') is None
+
+    # UDP discover: send one heartbeat datagram to the local UDP port
+    probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    probe.bind(("127.0.0.1", 0))
+    udp_port = probe.getsockname()[1]
+    probe.close()
+    found = []
+
+    def run_discover():
+        found.extend(esp_link.discover(udp_port=udp_port, duration_s=1.0,
+                                       bind="127.0.0.1",
+                                       print_fn=lambda *a, **k: None))
+
+    t = threading.Thread(target=run_discover, daemon=True)
+    t.start()
+    time.sleep(0.2)
+    sender = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sender.sendto(b'{"type":"esp_heartbeat","name":"x","ip":"192.168.43.5","port":8080}',
+                  ("127.0.0.1", udp_port))
+    sender.close()
+    t.join(timeout=3)
+    assert found and found[0]["ip"] == "192.168.43.5", found
+
+
+def test_auth_0_7_login_token_single_session(tmp: str) -> None:
+    # 0.2.0（无鉴权）：带密码也不会触发登录，保持兼容
+    with MockMiniCam() as m:
+        c = MiniCamClient(m.host, m.port, timeout=2.0, password="123456")
+        r, h = c.health()
+        assert r.status == 200 and h["ok"] is True
+        assert c.token is None and c.login_count == 0
+
+    # 0.7.0 鉴权：AUTH_REQUIRED -> 自动登录 -> 带 token 重放；录一条全流程
+    with MockMiniCam(auth_password="123456") as m:
+        c = MiniCamClient(m.host, m.port, timeout=2.0, password="123456")
+        r, h = c.health()
+        assert r.status == 200 and h["ok"] is True and c.token, (r.status, r.error_detail)
+        assert c.login_count == 1 and h["auth"]["required"] is True
+        r2, s = c.status()
+        assert r2.status == 200 and s["state"] == "IDLE"
+        logger = RunLogger(tmp)
+        c.on_event = logger.event
+        summary = record_clip(c, "task-a", "seg-auth", max_duration_ms=5000,
+                              stop_after_ms=150, run_dir=tmp, logger=logger,
+                              poll_interval=0.05, start_timeout=3.0, stop_timeout=3.0,
+                              status_timeout=1.0, link_lost_polls=2,
+                              reconcile_timeout=2.0, recover_timeout=0.5,
+                              use_ffprobe=False)
+        assert summary["ok"] is True, _fail_brief(summary)
+        assert c.login_count == 1  # 整个录制复用同一 token，没有重复登录
+
+        # 单会话：第二个客户端登录顶掉第一个；第一个收到 SESSION_REPLACED 且不自动抢回
+        c2 = MiniCamClient(m.host, m.port, timeout=2.0, password="123456")
+        r3, h3 = c2.health()
+        assert r3.status == 200 and h3["ok"] is True and c2.token
+        r4, s4 = c.status()
+        assert r4.status == 401, (r4.status, r4.text()[:200])
+        body = r4.json() or {}
+        assert body.get("fail_reason") == "SESSION_REPLACED", body
+        assert c.login_count == 1, "SESSION_REPLACED must not auto re-login"
+        assert c2.token and c2.login_count == 1
+
+    # 密码错误：返回登录失败、不自动重试；连错 5 次变 429
+    with MockMiniCam(auth_password="123456") as m:
+        c = MiniCamClient(m.host, m.port, timeout=2.0, password="000000")
+        r, h = c.health()
+        assert r.status == 401 and h is None
+        assert "WRONG_PASSWORD" in (r.error_detail or ""), r.error_detail
+        assert c.token is None
+        rr = r
+        for _ in range(4):
+            rr = c.request("GET", "/v1/health", timeout=2.0)
+        assert rr.status == 429, (rr.status, rr.text()[:200])
+        body = rr.json() or {}
+        assert body.get("fail_reason") == "TOO_MANY_ATTEMPTS", body
+
+
 # ---------------------------------------------------------------------- 运行器
 
 TESTS = [
@@ -389,6 +519,8 @@ TESTS = [
     ("observe saves frames + index", test_observe_saves_frames),
     ("observe link lost detection", test_observe_link_lost),
     ("live view server endpoints", test_live_view_server),
+    ("esp_link ping + UDP heartbeat parse/discover", test_esp_link_ping_and_heartbeat),
+    ("auth 0.7: login/token/single-session/429", test_auth_0_7_login_token_single_session),
 ]
 
 

@@ -108,11 +108,25 @@ class MiniCamClient:
     """MiniCam 拍摄端 HTTP 客户端。所有方法都不抛网络异常，用 HttpResult.error 表达。"""
 
     def __init__(self, host: str, port: int = DEFAULT_PORT, timeout: float = 5.0,
-                 on_event: Optional[Callable[[Dict[str, Any]], None]] = None):
+                 on_event: Optional[Callable[[Dict[str, Any]], None]] = None,
+                 password: Optional[str] = None, token: Optional[str] = None,
+                 auto_auth: bool = True, device_id: Optional[str] = None,
+                 device_name: Optional[str] = None):
         self.host = host
         self.port = int(port)
         self.timeout = float(timeout)
         self.on_event = on_event
+        # 拍摄端 0.7.0+：除 /v1/auth/login、/v1/auth/logout 外都需要 X-Session-Token。
+        # 0.2.0：没有鉴权，首次请求直接 200，下面这套逻辑不会触发、保持兼容。
+        self.password = password if password is not None else os.environ.get("MINICAM_PASSWORD")
+        env_token = os.environ.get("MINICAM_TOKEN")
+        self.token: Optional[str] = token if token is not None else (env_token or None)
+        self.auto_auth = bool(auto_auth)
+        self.device_id = (device_id or os.environ.get("MINICAM_DEVICE_ID")
+                          or ("termux-" + uuid.uuid4().hex[:12]))
+        self.device_name = device_name or os.environ.get("MINICAM_DEVICE_NAME") or "Termux 计算端"
+        self._auth_lock = threading.Lock()
+        self.login_count = 0
 
     # ------------------------------------------------------------------ 传输层
 
@@ -128,8 +142,12 @@ class MiniCamClient:
 
     def request(self, method: str, path: str, json_body: Any = None,
                 body_bytes: Optional[bytes] = None, timeout: Optional[float] = None,
-                tag: str = "", log_body: bool = True) -> HttpResult:
+                tag: str = "", log_body: bool = True,
+                _skip_auth: bool = False) -> HttpResult:
         headers = {"Accept": "*/*", "Connection": "close"}
+        token_used = self.token
+        if token_used:
+            headers["X-Session-Token"] = token_used
         data: Optional[bytes] = None
         req_id = None
         if json_body is not None:
@@ -181,13 +199,77 @@ class MiniCamClient:
             ctype = resp_headers.get("content-type", "")
             if status is not None and "json" in ctype and len(resp_body) <= 65536:
                 body_log = result.json()
-        elif status is not None and status != 200 and len(resp_body) <= 512:
-            body_log = None
         self._emit("response", method=method, path=path, tag=tag, status=status, error=error,
                    error_detail=detail, elapsed_ms=elapsed, bytes=len(resp_body), body=body_log,
                    body_text=(None if log_body or not resp_body else result.text()[:300]),
                    headers={k: v for k, v in resp_headers.items() if k.startswith("x-")})
+
+        # ---- 0.7.0+ 鉴权：AUTH_REQUIRED 时自动登录一次再重放原请求。
+        # SESSION_REPLACED 不自动抢会话（否则两个控制端会互相顶掉）。
+        if not _skip_auth and status == 401 and not path.startswith("/v1/auth/"):
+            body_json = result.json()
+            reason = body_json.get("fail_reason") if isinstance(body_json, dict) else None
+            if reason == "AUTH_REQUIRED" and self.auto_auth and self.password:
+                lr = None
+                ldata = None
+                retry_needed = False
+                with self._auth_lock:
+                    if self.token and self.token != token_used:
+                        retry_needed = True
+                    else:
+                        lr, ldata = self._login(timeout=to)
+                        retry_needed = bool(self.token and isinstance(ldata, dict)
+                                            and ldata.get("accepted") is True)
+                if retry_needed:
+                    return self.request(method, path, json_body=json_body,
+                                        body_bytes=body_bytes, timeout=timeout,
+                                        tag=tag, log_body=log_body, _skip_auth=True)
+                if lr is not None:
+                    fr = ldata.get("fail_reason") if isinstance(ldata, dict) else None
+                    lr.error_detail = "AUTH_LOGIN_FAILED:%s%s" % (
+                        fr or lr.status, (" " + lr.error_detail) if lr.error_detail else "")
+                    return lr
         return result
+
+    def _login(self, timeout: Optional[float] = None) -> Tuple[HttpResult, Any]:
+        body = {"password": self.password or "",
+                "device": {"id": self.device_id, "name": self.device_name, "type": "control"}}
+        self._emit("auth", action="login_start", device_id=self.device_id,
+                   device_name=self.device_name)
+        # log_body=False：避免把密码写进 messages.jsonl；返回 token 也不写进日志
+        r = self.request("POST", "/v1/auth/login", json_body=body, timeout=timeout,
+                         tag="auth", log_body=False, _skip_auth=True)
+        data = r.json() if (r.status is not None and r.body) else None
+        if (r.error is None and r.status == 200 and isinstance(data, dict)
+                and data.get("accepted") is True and data.get("token")):
+            self.token = str(data["token"])
+            self.login_count += 1
+            self._emit("auth", action="login_ok", replaced=data.get("replaced"),
+                       single_session=data.get("single_session"))
+            return r, data
+        fr = data.get("fail_reason") if isinstance(data, dict) else None
+        self._emit("auth", action="login_failed", status=r.status, fail_reason=fr)
+        return r, data
+
+    def login(self, password: Optional[str] = None,
+              timeout: Optional[float] = None) -> Tuple[HttpResult, Any]:
+        """主动登录（一般不用手动调；AUTH_REQUIRED 时会自动触发一次）。"""
+        if password is not None:
+            self.password = password
+        with self._auth_lock:
+            return self._login(timeout=timeout)
+
+    def logout(self, timeout: Optional[float] = None) -> HttpResult:
+        if not self.token:
+            return HttpResult(status=None, headers={},
+                              body=b'{"accepted":false,"fail_reason":"NO_SESSION"}',
+                              error="NO_SESSION", error_detail="no token",
+                              elapsed_ms=0, method="POST", path="/v1/auth/logout")
+        r = self.request("POST", "/v1/auth/logout", json_body={}, timeout=timeout,
+                         tag="auth", log_body=False, _skip_auth=True)
+        if r.error is None and r.status == 200:
+            self.token = None
+        return r
 
     # ------------------------------------------------------------------ 只读接口
 

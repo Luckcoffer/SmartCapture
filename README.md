@@ -1,12 +1,19 @@
 # 双机通信（Termux 计算端 ↔ MiniCam 拍摄端）
 
-适用对象：任务书第 3/5/7 章的“计算端手机（Termux）+ 拍摄端手机（`拍摄端手机版.apk`，包名 `com.recorder.minicam`，应用版本 0.2.0）」。
-两机同一 Wi-Fi，拍摄端监听 `0.0.0.0:8765`，HTTP 明文，不需要账号或配对。
+适用对象：任务书第 3/5/7 章的“计算端手机（Termux）+ 拍摄端手机（`拍摄端手机版.apk`，包名 `com.recorder.minicam`）”。
+两机同一 Wi-Fi，拍摄端监听 `0.0.0.0:8765`，HTTP 明文。
 本目录只用 Python 标准库，Termux 上不需要 `pip install`。
 
-接口契约以 `../SmartCapture-liuzhiyanzx-/README.md` 第 3.3 节和
-`../SmartCapture-liuzhiyanzx-/app/src/main/java/com/recorder/minicam/MainActivity.kt` 为准。
-**完整 API 参考见文末 [九、API 参考](#九api-参考)**：拍摄端 HTTP 接口、计算端 Python 库、连续帧消费接口、CLI。
+**兼容两版拍摄端**：
+- **0.2.0**：无鉴权，直接请求即可（现有真机证据基于 0.2.0）。
+- **0.7.0+**：除 `/v1/auth/login`、`/v1/auth/logout` 外所有 `/v1/*` 需要在请求头带 `X-Session-Token`（单会话）。
+  本目录已支持自动登录：设置环境变量 `MINICAM_PASSWORD`（或全局 `--password`），首次遇到 `401 AUTH_REQUIRED` 时会自动 `POST /v1/auth/login` 并带令牌重放原请求；**单会话限制见 9.1.9**。
+  0.7.0 出厂管理员密码是 `123456`（建议在拍摄端改掉）；对 0.2.0 设置密码也不会触发登录，保持兼容。
+
+接口契约以 `../SmartCapture-liuzhiyanzx-/README.md` 和
+`../SmartCapture-liuzhiyanzx-/app/src/main/java/com/recorder/minicam/MainActivity.kt` 为准
+（0.7.0 鉴权按仓库 `liuzhiyanzx-（手机拍摄端）` 分支提交 `3de7b8a` 的代码核对）。
+**完整 API 参考见文末 [九、API 参考](#九api-参考)**：拍摄端 HTTP 接口、0.7.0 鉴权、计算端 Python 库、连续帧消费接口、CLI。
 
 ## 文件
 
@@ -15,9 +22,10 @@
 | `minicam_lib.py` | 通信库：HTTP 客户端、超时/断连判定、幂等重试、状态对账、原片校验、证据落盘、`record_clip`/`watch`/`observe`/`iter_frames` |
 | `minicam.py` | 命令行入口：`health` `status` `preview` `events` `start` `stop` `fetch` `record` `watch` `observe` `live` |
 | `mock_minicam.py` | 本地模拟拍摄端（假 MP4），用于 `selftest.py` 和没有手机时的离线联调 |
-| `selftest.py` | 18 个协议用例（正常、拒绝、超时、断连、文件校验、连续取帧、断连检测、实时预览服务等），不需要手机 |
+| `selftest.py` | 20 个协议用例（双机通信、0.7.0 鉴权/单会话、连续取帧、实时预览、ESP 心跳等），不需要手机 |
 | `frames_example.py` | 连续帧消费示例：识别/置信度/门控同学从这里接入 |
 | `liveview.py` | 本地实时预览网页服务：`live` 子命令用，把拍摄端连续帧转给浏览器看 |
+| `esp_link.py` | 计算端 ↔ ESP32 心跳/回执：`discover`（UDP 8766 广播）、`ping`（HTTP `/api/ping` 心跳）、`status`；固件在 `../esp/heartbeat/` |
 
 ## 一、Termux 上准备
 
@@ -65,13 +73,17 @@ Termux 里 `cd ~/minicam`，先设环境变量省得每次写 `--host`：
 ```sh
 export MINICAM_HOST=192.168.1.23     # 换成拍摄端 IP
 export MINICAM_OUT_DIR=~/minicam/runs
+# 0.7.0+ 拍摄端需要管理员密码（出厂 123456）；0.2.0 可不设
+export MINICAM_PASSWORD=123456
 
 python minicam.py health             # 设备/相机/权限/存储/时钟，确认链路
 python minicam.py status             # state 应为 IDLE（或上一次的 DONE/FAILED）
 python minicam.py preview            # 存 preview.jpg + 帧头信息（seq/时间戳/旋转角）
 ```
 
-没装 `ffmpeg` 也能跑，只是不调用 `ffprobe`。
+- 不想用环境变量也可以写全局参数：`python minicam.py --host ... --password 123456 health`（全局参数在子命令**前面**）。
+- 0.7.0+ 是**单会话**：新客户端登录会把旧会话顶掉（旧端收 `401 SESSION_REPLACED`）。本客户端**不会自动重新登录抢回**；同一时刻只让一个控制进程持有令牌（详见 9.1.9）。
+- 没装 `ffmpeg` 也能跑，只是不调用 `ffprobe`。
 
 ### 离线自测（不用手机）
 
@@ -79,7 +91,7 @@ python minicam.py preview            # 存 preview.jpg + 帧头信息（seq/时�
 python selftest.py
 ```
 
-预期最后一行 `RESULT passed=18 failed=0`。它验证的是通信/状态机/校验逻辑，Mock 的 mp4 是假文件（所以 selftest 对 Mock 强制关闭 ffprobe 真解码校验），不能当验收原片。真机 `minicam.py record` 默认会在装了 `ffprobe` 时做真实解码校验。
+预期最后一行 `RESULT passed=20 failed=0`。它验证的是通信/状态机/校验逻辑，Mock 的 mp4 是假文件（所以 selftest 对 Mock 强制关闭 ffprobe 真解码校验），不能当验收原片。真机 `minicam.py record` 默认会在装了 `ffprobe` 时做真实解码校验。
 
 ### 录一条并取回原片
 
@@ -160,6 +172,23 @@ python minicam.py --host 10.185.248.58 live --http-port 8080
 `live` 的本地接口：`/`（页面）、`/frame.jpg`（最新帧）、`/status.json`（状态）、`/stream`（MJPEG 连续流，`--fps` 控上限）。
 拍摄端必须保持 MiniCam 前台亮屏；`live` 只是显示，不做识别/门控，也不写证据目录（`--json` 只打印地址，`Ctrl+C` 停止）。
 
+### 和 ESP32 通信（先只做心跳+回执）
+
+ESP 固件在 `../esp/heartbeat/`（ESP-IDF 工程，只做 Wi-Fi 连接 + HTTP 心跳 + UDP 广播，不驱动舵机）。三设备组网：**计算端手机开 2.4GHz 热点 → 拍摄端手机和 ESP 都连这个热点**；拍摄端换网络后 IP 会变，`MINICAM_HOST` 要跟着改。
+
+```sh
+# 计算端 Termux
+python esp_link.py discover --duration 10        # 听 ESP 的 UDP 8766 广播，找 IP
+export ESP_HOST=192.168.43.123                   # 或用串口日志里的 Got IP
+python esp_link.py ping --count 5                # GET /api/ping?seq=N，校验 pong + seq
+python esp_link.py status                        # GET /api/status
+```
+
+- `ping` 每次写 `esp-runs/ping-*/ping.jsonl`，结束写 `summary.json`（sent/received/lost/rtt）；`--count 0` 一直 ping 到 Ctrl+C。
+- ESP 端协议：`GET /api/ping?seq=N` 回 `{"ok":true,"type":"pong","seq":N,"uptime_ms":...,"rssi":...}`；每 2 秒 UDP 8766 广播 `{"type":"esp_heartbeat","ip":...,"port":8080,...}`。
+- 固件编译/烧录/配热点账号、串口 `Got IP`、看烧录日志：见 `../esp/heartbeat/README.md`（**工程要拷到纯英文路径再 `idf.py build`**，中文路径下 CMake 会崩）。
+- 当前只验证了“心跳+回执”，舵机/云台控制还没做；以后在 ESP 加 `/api/pan`、`/api/tilt` 和 LEDC PWM 即可，计算端沿用 `esp_link.py` 的 HTTP 方式。
+
 ## 四、证据文件（每次命令一个 run 目录）
 
 默认在 `./runs/{record,watch,preview,...}-YYYYmmdd-HHMMSS-xxxxxx/`，对应任务书第 7.2 节
@@ -207,7 +236,7 @@ python minicam.py --host 10.185.248.58 live --http-port 8080
 | 7.2 分别保存请求、设备回执及最终状态；`accepted` 仅表示收到 | `messages.jsonl`、`receipts.jsonl`、`summary.json`；`state` 为准；`observe` 的 `frames.jsonl`/`events.jsonl` |
 | 3.2 断连必须可发现 | `watch` 的 `link_lost`；`record`/`observe` 中断链判失败 |
 | 3.1/7.1 低分辨率预览、时间戳、目标偏移 | `observe`/`iter_frames` 持续交付新帧 + `epoch_ms/mono_ms/seq/rotation`；识别、置信度、构图就绪由视觉模块自行实现 |
-| 8.3 权限拒绝、超时、断连可先离线验证 | `selftest.py` 的 18 个 Mock 用例；真机再复测 |
+| 8.3 权限拒绝、超时、断连可先离线验证 | `selftest.py` 的 20 个 Mock 用例；真机再复测 |
 
 ## 六、不在本目录范围内
 
@@ -234,9 +263,10 @@ python minicam.py --host 10.185.248.58 live --http-port 8080
 
 ## 八、本次实际验证范围
 
-- 已在 Windows（Python 3.12，仅标准库实现）跑通 `python selftest.py`：18/18 通过；并用 Mock 做了 CLI 冒烟（health/preview/status/record/fetch/events/watch/observe/live 本地页面与 /frame.jpg、/status.json）。
+- 已在 Windows（Python 3.12，仅标准库实现）跑通 `python selftest.py`：20/20 通过；并用 Mock 做了 CLI 冒烟（health/preview/status/record/fetch/events/watch/observe/live 本地页面与 /frame.jpg、/status.json、`--password` 场景）。ESP 心跳的 Termux 侧（`esp_link.py` ping/status/discover 解析）也在自测里用假 HTTP/UDP 验证。0.7.0 鉴权（自动登录、token 复用、SESSION_REPLACED 不抢会话、密码错/5 次 429）在 Mock 上验证，**尚未在真实 0.7.0 手机上跑**。
+- **ESP 固件已编译通过**：ESP-IDF v6.1.1、目标 esp32、纯英文路径 `C:\esp\esp_heartbeat`，产物 `build\esp_heartbeat.bin`（827,056 字节）。**尚未在实物 ESP32 上烧录/联网验证**。
 - **真机已验证一次完整链路**：计算端 Termux（Python 3.14.10）+ 拍摄端 Redmi 2312DRA50C / Android 16 / MiniCam 0.2.0，`health → preview → record` 成功；`s001.mp4` 时长 9.89 s、约 24 MB，sha256 三方一致，`ffprobe` 解码通过。证据在 `runs/record-20261218-200541-5afa8a/`。
-- **真机尚未验证**：`observe` 连续取帧与 `live` 实时预览（Mock 上已验证）、真机故障用例（重复 segment / 断连 / 权限拒绝）、第二台不同型号手机、计算端高通型号与温升记录。
+- **真机尚未验证**：`observe` 连续取帧与 `live` 实时预览（Mock 上已验证）、真机故障用例（重复 segment / 断连 / 权限拒绝）、第二台不同型号手机、计算端高通型号与温升记录、ESP 实物心跳。
 - 真机验收还必须补：真实商品盒、正面/侧面构图、画面中目标中心在中央 60% 区域的占比等视觉指标（本目录只提供连续帧与时间戳；识别、置信度、构图就绪由视觉模块实现）。
 
 ---
@@ -254,7 +284,7 @@ python minicam.py --host 10.185.248.58 live --http-port 8080
 |---|---|
 | 基地址 | `http://<拍摄端IP>:8765`，`ServerSocket(PORT)` 绑定全网卡 `0.0.0.0` |
 | 协议 | HTTP/1.1 明文（`usesCleartextTraffic=true`）；每个响应带 `Connection: close` |
-| 鉴权 | 无（仅限可信局域网；不要暴露到公网） |
+| 鉴权 | 0.2.0：无；0.7.0+：`POST /v1/auth/login` 换 token，其余 `/v1/*` 需 `X-Session-Token`（单会话；见 9.1.9）。无论哪版都只限可信局域网，不要暴露到公网 |
 | 请求 JSON | UTF-8，`Content-Type: application/json; charset=utf-8` |
 | 响应类型 | JSON `application/json; charset=utf-8`；预览 `image/jpeg`；原片 `video/mp4`；事件 `text/plain; charset=utf-8` |
 | 时钟 | `epoch_ms`=墙钟毫秒（两台设备可能有偏差）；`mono_ms`=`SystemClock.elapsedRealtime()`（仅同一设备/同次开机内可比） |
@@ -312,6 +342,7 @@ IDLE ──start 请求──▶ STARTING ──CameraX Start 事件──▶ RE
 | `ip` / `port` | string / int | 应用选出的局域网 IP / 8765 |
 | `storage_free_bytes` | int | 可用空间（字节）；< 500 MB 时 start 会被拒（507） |
 | `clock.epoch_ms` / `clock.mono_ms` | int | 设备时钟 |
+| `auth.required` / `auth.single_session` / `auth.connected` | bool | **仅 0.7.0+**：是否需要鉴权、是否单会话、当前是否已有会话（0.2.0 无此字段） |
 
 真实响应示例（节选）：
 
@@ -516,13 +547,65 @@ IDLE ──start 请求──▶ STARTING ──CameraX Start 事件──▶ RE
 - 设备端不校验 `precondition` 内容。
 - `max_duration_ms` 非数字时按默认 20000 处理（`optLong("max_duration_ms", 20000L)`），再夹到 5000..60000。
 
+#### 9.1.9 鉴权（0.7.0+，单会话）
+
+> 0.2.0 没有这些接口，直接请求即可；下面只对 0.7.0+ 生效。按仓库拍摄端分支 `3de7b8a` 的 `MainActivity.kt` 核对。
+
+除 `POST /v1/auth/login`、`POST /v1/auth/logout` 外，所有 `/v1/*` 必须带请求头：
+
+```http
+X-Session-Token: <token>
+```
+
+| 情况 | HTTP | JSON `fail_reason` | 说明 |
+|---|---|---|---|
+| 没有任何会话 / 会话已清空 | 401 | `AUTH_REQUIRED` | 需要先登录 |
+| 带了 token 但对不上（被新设备顶掉） | 401 | `SESSION_REPLACED` | 旧控制端被下线 |
+| 密码错误 | 401 | `WRONG_PASSWORD` | 带 `attempts_left`；**5 次错误锁 30 秒** |
+| 锁定期间仍尝试 | 429 | `TOO_MANY_ATTEMPTS` | 带 `retry_after_ms` |
+
+登录：
+
+```http
+POST /v1/auth/login
+Content-Type: application/json
+
+{"password":"123456","device":{"id":"termux-u0_a293","name":"Termux 计算端","type":"control"}}
+```
+
+成功（200）：
+
+```json
+{"accepted":true,"token":"<64位hex>","client":{"id","name","type","type_cn","ip","connected_epoch_ms"},
+ "replaced":null,"device":{"brand","model"},"single_session":true}
+```
+
+- 登录成功会立即签发新 token，**原有会话被替换并下线**（`replaced` 非空时给出被顶掉设备的名称）。
+- `POST /v1/auth/logout` 只下线自己。
+- 拍摄端进程重启/清会话后 token 失效；再用旧 token 会收到 `AUTH_REQUIRED`，重新登录即可。
+- **单会话并发限制**：同一时刻只能有一个有效的控制端 token。若 `live`、`observe`、识别服务 `dual_phone.py`、`record` 是**不同进程各自登录**，后登录的会把先登录的顶掉（先登录的收到 `SESSION_REPLACED`）。本客户端对 `SESSION_REPLACED` **不会自动重新登录**（避免互相顶掉死循环），只报告失败。要并发做“预览/识别 + 录制”，需要：
+  1. 一个进程持有 token 统一调度（推荐，例如把录制控制并入识别服务/本地代理）；或
+  2. 只让一个控制进程运行；或
+  3. 多人/多端控制时接受“同一时刻单控制端”。
+- 另一个坑：0.7.0 的 `health.app.version` 仍报 `0.6.0`（与 `versionName 0.7.0` 不一致），`interface_version` 仍为 `1.0`、`receipt_schema` 仍为 `recorder-receipt/1.0`。
+- 0.7.0 新增了 `/v1/clips`、`/v1/photos`、`/v1/photo/capture`、`/v1/photo/file`、`/v1/gallery/save`、`/v1/preview/config` 等接口，本目录目前未使用（只使用原 7 个核心接口）；这些接口同样需要 `X-Session-Token`。
+- `MINICAM_PASSWORD` / `--password` 是给**计算端**用的；登录请求和回执不会把密码/token 写进 `messages.jsonl`（`log_body=False`，只记 `AUTH_REQUIRED` 等状态）。
+
 ### 9.2 计算端 Python 库 API（minicam_lib.py）
 
 #### `MiniCamClient`
 
 ```python
-MiniCamClient(host, port=8765, timeout=5.0, on_event=None)
+MiniCamClient(host, port=8765, timeout=5.0, on_event=None,
+              password=None, token=None, auto_auth=True,
+              device_id=None, device_name=None)
 ```
+
+- `password`：0.7.0+ 管理员密码；`None` 时读环境变量 `MINICAM_PASSWORD`。
+- `token`：可直接复用已有会话令牌；`None` 时读 `MINICAM_TOKEN`。多个本机脚本想共用同一会话时，可由一个进程登录后通过环境变量/参数把 token 传给它们（注意 token 仍会被他人新登录顶掉）。
+- `auto_auth=True`：请求收到 `401 AUTH_REQUIRED` 且配置了密码时，自动 `POST /v1/auth/login` 一次，成功后带上 `X-Session-Token` 重放原请求；`SESSION_REPLACED` 不自动登录；登录失败（`WRONG_PASSWORD`/`TOO_MANY_ATTEMPTS`）直接返回登录失败的 `HttpResult`（`error_detail` 以 `AUTH_LOGIN_FAILED:` 开头）。
+- `device_id`/`device_name`：登录时上报的设备信息（`MINICAM_DEVICE_ID` / `MINICAM_DEVICE_NAME`）。
+- 0.2.0（无鉴权）不会触发登录，行为与之前一致。
 
 | 方法 | 返回 | 说明 |
 |---|---|---|
@@ -533,7 +616,9 @@ MiniCamClient(host, port=8765, timeout=5.0, on_event=None)
 | `start(task_id, segment_id, max_duration_ms=20000, precondition=None, request_id=None, timeout=None)` | `(request_id, request_body, HttpResult, receipt|None)` | 本机先校验 ID 与 5000..60000；不合法抛 `ValueError`；网络错误在 `HttpResult.error` |
 | `stop(task_id, segment_id, request_id=None, timeout=None)` | 同上 | 设备只强校验 request_id |
 | `fetch_file(task_id, segment_id, dest_path, expect_sha256=None, use_ffprobe=True, timeout=60.0)` | `dict` | 下载到 `dest_path`（先 `.part` 再改名）并校验；关键字段见下表 |
-| `request(method, path, json_body=None, body_bytes=None, timeout=None, tag="", log_body=True)` | `HttpResult` | 底层方法；所有方法都不抛网络异常 |
+| `request(method, path, json_body=None, body_bytes=None, timeout=None, tag="", log_body=True, _skip_auth=False)` | `HttpResult` | 底层方法；所有方法都不抛网络异常；`401 AUTH_REQUIRED` 自动登录（见上） |
+| `login(password=None, timeout=None)` | `(HttpResult, dict|None)` | 主动登录（通常不用手动调） |
+| `logout(timeout=None)` | `HttpResult` | `POST /v1/auth/logout`；成功后清空本地 token |
 
 `HttpResult` 字段：`status`（无响应为 `None`）、`headers`（小写 key）、`body`（bytes）、`error`、`error_detail`、`elapsed_ms`、`method`、`path`；方法 `json()`、`text()`。
 
@@ -666,7 +751,30 @@ python minicam.py observe --duration 10
 - `live` 只负责显示；断连后会显示错误并后台重试重连（每 0.5 秒重建取帧），但不会替识别/门控做任何判断。
 - 拍摄端断开、MiniCam 退后台、预览 `seq` 停止增长时，页面顶部会显示异常/停滞，不会把旧帧伪装成实时画面（`帧龄` 会变大）。
 
-### 9.5 命令行 API（CLI）
+### 9.5 ESP 心跳链路（`esp_link.py`）
+
+ESP 固件见 `../esp/heartbeat/`；这里只列计算端侧与协议。网络：计算端手机开 2.4GHz 热点，ESP 和拍摄端都连它。
+
+`esp_link.py` 全局参数：`--esp`（或环境变量 `ESP_HOST`）、`--port`（默认 8080，或 `ESP_PORT`）、`--timeout`（默认 2.0 秒）、`--out-dir`（默认 `esp-runs` 或 `ESP_OUT_DIR`）。
+
+| 子命令 | 行为 | 成功/退出码 |
+|---|---|---|
+| `discover --udp-port 8766 --duration 10 [--json]` | 绑定 UDP 8766 监听 ESP 广播，按 (ip,port) 去重打印并返回列表 | 至少发现 1 台 → 0；否则 1 |
+| `ping --count 5 --interval 1.0 --seq-start 1` | 每次 `GET /api/ping?seq=N`，校验 HTTP 200、`ok=true`、`type=pong`、`seq` 一致；写 `esp-runs/ping-*/ping.jsonl` 与 `summary.json` | 全部收到回执 → 0；有丢失 → 1；`--count 0` 直到 Ctrl+C |
+| `status` | `GET /api/status`，打印 JSON | `ok=true` → 0 |
+
+ESP 固件 HTTP（端口 8080，ESP 自己的 IP）与 UDP 广播：
+
+| 接口 | 响应 |
+|---|---|
+| `GET /` | `{"ok":true,"service":"esp-heartbeat","name":"esp-heartbeat","ip":"192.168.x.x","port":8080,"uptime_ms":...,"free_heap":...,"rssi":...}` |
+| `GET /api/ping?seq=N` | `{"ok":true,"type":"pong","seq":N,"uptime_ms":...,"free_heap":...,"rssi":...}` |
+| `GET /api/status` | `{"ok":true,"name","ip","port","ssid","uptime_ms","free_heap","rssi","idf_version"}` |
+| UDP 8766 每 2 秒 | `{"type":"esp_heartbeat","name":"...","ip":"...","port":8080,"uptime_ms":...,"rssi":...,"free_heap":...}` |
+
+计算端 `ping_once()` 的失败原因：`TIMEOUT`、`CONNECTION_REFUSED`、`DNS_ERROR`、`DISCONNECTED`、`UNREACHABLE`、`HTTP_<code>`、`BAD_JSON`、`NOT_PONG`、`SEQ_MISMATCH`。
+
+### 9.6 命令行 API（CLI）
 
 全局参数（写在子命令**之前**）或环境变量：
 
@@ -674,6 +782,7 @@ python minicam.py observe --duration 10
 |---|---|---|---|
 | `--host` | `MINICAM_HOST` | 无（必填） | 拍摄端 IP |
 | `--port` | `MINICAM_PORT` | `8765` | 拍摄端端口 |
+| `--password` | `MINICAM_PASSWORD` | 无 | 0.7.0+ 拍摄端管理员密码（出厂默认 123456）；0.2.0 可省略 |
 | `--out-dir` | `MINICAM_OUT_DIR` | `runs` | 证据根目录 |
 | `--timeout` | — | `5.0` | health/status/preview/events 请求超时秒 |
 | `--start-timeout` | — | `8.0` | start 超时 |

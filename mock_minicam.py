@@ -15,6 +15,7 @@ import re
 import threading
 import time
 import urllib.parse
+import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from minicam_lib import (
@@ -28,9 +29,15 @@ _RE_SEG_ID = re.compile(r"^[A-Za-z0-9_-]{1,16}$")
 
 class MockState:
     def __init__(self, mode="normal", storage_free_bytes=None, auto_stop_factor=None,
-                 slow_start_s=0.0, stop_delay_s=0.0, port=8765):
+                 slow_start_s=0.0, stop_delay_s=0.0, port=8765, auth_password=None):
         self.mode = mode
         self.port = port
+        # auth_password=None -> 模拟 0.2.0（无鉴权）；设置密码 -> 模拟 0.7.0+（单会话令牌）
+        self.auth_password = auth_password
+        self.session_token = None
+        self.session_client = None
+        self.pin_fail_count = 0
+        self.pin_locked_until = 0.0
         self.lock = threading.RLock()
         self.cmd_lock = threading.Lock()
         self.state = "IDLE"
@@ -177,6 +184,81 @@ class MockState:
                                segment_id=self.current_seg)
                 self._finalize_locked(True, self.current_req)
 
+    # ---------------------------------------------------------------- 0.7.0+ 鉴权（可选）
+
+    def auth_error(self, token):
+        """返回 None 表示通过；否则返回 401 回执。auth_password=None 时永远通过。"""
+        if self.auth_password is None:
+            return None
+        with self.lock:
+            if not self.session_token:
+                return {"accepted": False, "fail_reason": "AUTH_REQUIRED",
+                        "received_token": bool(token),
+                        "error_text": "需要先输入拍摄端的管理员密码验证"}
+            if (token or "") != self.session_token:
+                replaced = bool(token)
+                return {"accepted": False,
+                        "fail_reason": "SESSION_REPLACED" if replaced else "AUTH_REQUIRED",
+                        "error_text": "已被新设备接管，本机已下线" if replaced else "需要先输入拍摄端的管理员密码验证"}
+            return None
+
+    def handle_login(self, body: bytes):
+        try:
+            req = json.loads(body.decode("utf-8"))
+            if not isinstance(req, dict):
+                raise ValueError("not object")
+        except Exception:
+            return 400, {"accepted": False, "fail_reason": "BAD_JSON"}
+        pwd = str(req.get("password", ""))
+        dev = req.get("device") if isinstance(req.get("device"), dict) else {}
+        name = str(dev.get("name") or "未知设备")[:40]
+        dtype = str(dev.get("type") or "control")[:20]
+        did = str(dev.get("id") or "")[:64]
+        now = time.time()
+        with self.lock:
+            if now < self.pin_locked_until:
+                left = max(1, int((self.pin_locked_until - now) * 1000))
+                return 429, {"accepted": False, "fail_reason": "TOO_MANY_ATTEMPTS",
+                             "error_text": "密码错误次数过多", "retry_after_ms": left}
+            if pwd != self.auth_password:
+                self.pin_fail_count += 1
+                if self.pin_fail_count >= 5:
+                    self.pin_fail_count = 0
+                    self.pin_locked_until = now + 30.0
+                    return 429, {"accepted": False, "fail_reason": "TOO_MANY_ATTEMPTS",
+                                 "error_text": "密码错误次数过多，请 30 秒后再试",
+                                 "retry_after_ms": 30000}
+                return 401, {"accepted": False, "fail_reason": "WRONG_PASSWORD",
+                             "error_text": "管理员密码不对",
+                             "attempts_left": 5 - self.pin_fail_count}
+            self.pin_fail_count = 0
+            replaced = None
+            if self.session_token and isinstance(self.session_client, dict):
+                replaced = {"name": self.session_client.get("name", "")}
+            token = uuid.uuid4().hex + uuid.uuid4().hex
+            self.session_token = token
+            self.session_client = {"id": did, "name": name, "type": dtype,
+                                   "type_cn": "控制端", "ip": "127.0.0.1",
+                                   "connected_epoch_ms": self._epoch()}
+            self.log_event("AUTH_APPROVED", detail={"name": name, "replaced": bool(replaced)})
+            return 200, {"accepted": True, "token": token,
+                         "client": dict(self.session_client), "replaced": replaced,
+                         "device": {"brand": "Mock", "model": "MockPhone"},
+                         "single_session": True}
+
+    def handle_logout(self, token):
+        with self.lock:
+            if self.auth_password is None:
+                return 200, {"accepted": True}
+            if not self.session_token:
+                return 401, {"accepted": False, "fail_reason": "AUTH_REQUIRED"}
+            if (token or "") != self.session_token:
+                return 401, {"accepted": False,
+                             "fail_reason": "SESSION_REPLACED" if token else "AUTH_REQUIRED"}
+            self.session_token = None
+            self.session_client = None
+            return 200, {"accepted": True}
+
     # ---------------------------------------------------------------- 控制接口
 
     def handle_start(self, body: bytes):
@@ -299,6 +381,8 @@ class MockState:
                 "state": self.state, "ip": "127.0.0.1", "port": self.port,
                 "storage_free_bytes": self.storage_free_bytes,
                 "clock": {"epoch_ms": self._epoch(), "mono_ms": self._mono()},
+                "auth": {"required": self.auth_password is not None, "single_session": True,
+                         "connected": bool(self.session_token)},
             }
 
     def build_status(self):
@@ -380,6 +464,11 @@ class MockHandler(BaseHTTPRequestHandler):
         path = parsed.path
         query = urllib.parse.parse_qs(parsed.query)
         st.log_event("HTTP_RECV", detail={"method": "GET", "path": path})
+        err = st.auth_error(self.headers.get("X-Session-Token", ""))
+        if err is not None:
+            st.log_event("AUTH_FAILED", detail={"path": path, "fail_reason": err.get("fail_reason")})
+            self._send_json(401, err)
+            return
         st.maybe_auto_stop()
         if path == "/v1/health":
             self._send_json(200, st.build_health())
@@ -447,6 +536,19 @@ class MockHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         st.log_event("HTTP_RECV", detail={"method": "POST", "path": path})
+        if path == "/v1/auth/login":
+            code, resp = st.handle_login(body)
+            self._send_json(code, resp)
+            return
+        if path == "/v1/auth/logout":
+            code, resp = st.handle_logout(self.headers.get("X-Session-Token", ""))
+            self._send_json(code, resp)
+            return
+        err = st.auth_error(self.headers.get("X-Session-Token", ""))
+        if err is not None:
+            st.log_event("AUTH_FAILED", detail={"path": path, "fail_reason": err.get("fail_reason")})
+            self._send_json(401, err)
+            return
         if path == "/v1/record/start":
             code, resp, drop = st.handle_start(body)
         elif path == "/v1/record/stop":
@@ -511,10 +613,13 @@ def main(argv=None) -> int:
     parser.add_argument("--slow-start-s", type=float, default=0.0)
     parser.add_argument("--stop-delay-s", type=float, default=0.0)
     parser.add_argument("--auto-stop-factor", type=float, default=None)
+    parser.add_argument("--auth-password", default=None,
+                        help="模拟 0.7.0+ 鉴权：设置后所有 /v1/* 需要先 login 拿 X-Session-Token")
     args = parser.parse_args(argv)
     server = MockMiniCam(args.mode, host=args.host, port=args.port,
                          slow_start_s=args.slow_start_s, stop_delay_s=args.stop_delay_s,
-                         auto_stop_factor=args.auto_stop_factor)
+                         auto_stop_factor=args.auto_stop_factor,
+                         auth_password=args.auth_password)
     print("MockMiniCam listening on http://%s:%d mode=%s" % (args.host, server.port, args.mode),
           flush=True)
     try:

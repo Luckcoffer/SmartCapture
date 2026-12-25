@@ -52,7 +52,8 @@ def emit(args: argparse.Namespace, obj: object, title: str = "") -> None:
 
 
 def make_client(args: argparse.Namespace, logger: RunLogger = None) -> MiniCamClient:
-    client = MiniCamClient(args.host, args.port, timeout=args.timeout)
+    client = MiniCamClient(args.host, args.port, timeout=args.timeout,
+                           password=getattr(args, "password", None))
     if logger is not None:
         client.on_event = logger.event
     return client
@@ -78,8 +79,11 @@ def cmd_health(args: argparse.Namespace) -> int:
     client = make_client(args)
     r, data = client.health(timeout=args.timeout)
     ok = (r.error is None and r.status == 200 and isinstance(data, dict) and data.get("ok") is True)
+    body = r.json() if r.body else None
     emit(args, {"ok": ok, "http_status": r.status, "error": r.error,
-                "error_detail": r.error_detail, "elapsed_ms": r.elapsed_ms, "health": data},
+                "error_detail": r.error_detail,
+                "fail_reason": (body.get("fail_reason") if isinstance(body, dict) else None),
+                "elapsed_ms": r.elapsed_ms, "health": data},
          "HEALTH")
     return 0 if ok else 1
 
@@ -88,8 +92,11 @@ def cmd_status(args: argparse.Namespace) -> int:
     client = make_client(args)
     r, data = client.status(timeout=args.timeout)
     ok = r.error is None and r.status == 200 and isinstance(data, dict)
+    body = r.json() if r.body else None
     emit(args, {"ok": ok, "http_status": r.status, "error": r.error,
-                "error_detail": r.error_detail, "elapsed_ms": r.elapsed_ms, "status": data},
+                "error_detail": r.error_detail,
+                "fail_reason": (body.get("fail_reason") if isinstance(body, dict) else None),
+                "elapsed_ms": r.elapsed_ms, "status": data},
          "STATUS")
     return 0 if ok else 1
 
@@ -276,7 +283,8 @@ def cmd_live(args: argparse.Namespace) -> int:
     """本地起一个网页实时预览：浏览器看拍摄端连续画面（Ctrl+C 停止）。"""
     from liveview import LiveViewServer, guess_local_ip, open_in_termux_browser
 
-    client = MiniCamClient(args.host, args.port, timeout=args.timeout)
+    client = MiniCamClient(args.host, args.port, timeout=args.timeout,
+                           password=getattr(args, "password", None))
     server = LiveViewServer(client, bind=args.bind, port=args.http_port,
                             fps_cap=args.fps, status_timeout=args.timeout,
                             link_lost_polls=args.link_lost_polls,
@@ -336,6 +344,9 @@ def build_parser() -> argparse.ArgumentParser:
                         help="超时后用 /v1/status 对账的最长等待秒数")
     parser.add_argument("--no-ffprobe", action="store_true",
                         help="不调用 ffprobe（默认 PATH 有 ffprobe 就用）")
+    parser.add_argument("--password", default=os.environ.get("MINICAM_PASSWORD"),
+                        help="拍摄端管理员密码（0.7.0+ 需要；或环境变量 MINICAM_PASSWORD；"
+                             "旧 0.2.0 可省略）")
     parser.add_argument("--json", action="store_true", help="只打印一行 JSON")
 
     sub = parser.add_subparsers(dest="cmd", required=True)
