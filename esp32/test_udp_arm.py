@@ -16,8 +16,27 @@ See esp32/ARM_DEBUG_GUIDE.md for the full command-to-direction lookup table.
 
 import argparse#负责解析 PowerShell 传进来的 --ip、--cmd 等参数。
 import json    #负责把 Python 字典转成 JSON 文本
+from pathlib import Path
 import socket  #负责网络收发（发 UDP 包）
 import time    #用来拿当前时间算包序号 seq
+
+TRACE_PATH = Path(__file__).resolve().parent.parent / "runs" / "arm_trace.jsonl"
+
+
+def append_trace(source: str, addr, payload: dict, recv_obj, rtt_ms: float, timed_out: bool) -> None:
+    """黑匣子记录：把每次收发追加写进 runs/arm_trace.jsonl（每行一条 JSON）。"""
+    TRACE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    record = {
+        "ts_ms": int(time.time() * 1000),
+        "source": source,
+        "target": f"{addr[0]}:{addr[1]}",
+        "rtt_ms": round(rtt_ms, 2),
+        "timeout": timed_out,
+        "send": payload,
+        "recv": recv_obj,
+    }
+    with TRACE_PATH.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
 AXIS_MAP = {
@@ -44,13 +63,24 @@ ALL_CMDS = [
 
 def send_and_print(sock: socket.socket, addr, payload: dict) -> None:
     data = json.dumps(payload).encode("utf-8")
+    t0 = time.perf_counter()
     sock.sendto(data, addr)
     print(f"[SEND] {payload}")
+    recv_obj = None
+    timed_out = False
     try:
         resp, _ = sock.recvfrom(2048)
-        print(f"[RECV] {resp.decode('utf-8', errors='replace')}")
+        text = resp.decode("utf-8", errors="replace")
+        print(f"[RECV] {text}")
+        try:
+            recv_obj = json.loads(text)
+        except Exception:
+            recv_obj = text
     except socket.timeout:
+        timed_out = True
         print("[RECV] (timeout - no reply)")
+    rtt_ms = (time.perf_counter() - t0) * 1000.0
+    append_trace("test_udp_arm", addr, payload, recv_obj, rtt_ms, timed_out)
 
 
 def main() -> int:#结束返回0

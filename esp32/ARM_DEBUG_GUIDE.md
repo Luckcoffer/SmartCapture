@@ -34,14 +34,14 @@
 
 | 轴 | 命令名 | 直接复制运行（PowerShell） | 实际发出的 UART2 变化 | 实测物理方向（你边测边填） |
 | :---: | :--- | :--- | :--- | :--- |
-| 0 | `axis0_pos` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis0_pos` | `#000P<+74>T0400!` | 底座往（左 / 右）：______ |
-| 0 | `axis0_neg` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis0_neg` | `#000P<-74>T0400!` | 底座往（左 / 右）：______ |
-| 1 | `axis1_pos` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis1_pos` | `#001P<+74>T0400!` | 大臂往（前 / 后）：______ |
-| 1 | `axis1_neg` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis1_neg` | `#001P<-74>T0400!` | 大臂往（前 / 后）：______ |
-| 2 | `axis2_pos` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis2_pos` | `#002P<+74>T0400!` | 小臂往（前 / 后）：______ |
-| 2 | `axis2_neg` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis2_neg` | `#002P<-74>T0400!` | 小臂往（前 / 后）：______ |
-| 3 | `axis3_pos` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis3_pos` | `#003P<+74>T0400!` | 腕部往（上 / 下）：______ |
-| 3 | `axis3_neg` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis3_neg` | `#003P<-74>T0400!` | 腕部往（上 / 下）：______ |
+| 0 | `axis0_pos` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis0_pos` | `#000P<+74>T0400!` | 底座往主视往左 |
+| 0 | `axis0_neg` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis0_neg` | `#000P<-74>T0400!` | 底座往主视往右|
+| 1 | `axis1_pos` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis1_pos` | `#001P<+74>T0400!` | 第一个关节往上 |
+| 1 | `axis1_neg` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis1_neg` | `#001P<-74>T0400!` | 第一个关节往下 |
+| 2 | `axis2_pos` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis2_pos` | `#002P<+74>T0400!` | 第二个关节往下 |
+| 2 | `axis2_neg` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis2_neg` | `#002P<-74>T0400!` | 第二个关节往上 |
+| 3 | `axis3_pos` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis3_pos` | `#003P<+74>T0400!` | 第三个关节往上 |
+| 3 | `axis3_neg` | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis3_neg` | `#003P<-74>T0400!` | 第三个关节往下|
 
 > **想调幅度或快慢？** 在命令后面加 `--deg`（最大 `15`）和 `--ms`（毫秒）：  
 > 示例：`python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd axis1_pos --deg 15 --ms 600`
