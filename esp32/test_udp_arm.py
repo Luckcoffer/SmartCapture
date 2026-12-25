@@ -14,10 +14,10 @@ Supports:
 See esp32/ARM_DEBUG_GUIDE.md for the full command-to-direction lookup table.
 """
 
-import argparse
-import json
-import socket
-import time
+import argparse#负责解析 PowerShell 传进来的 --ip、--cmd 等参数。
+import json    #负责把 Python 字典转成 JSON 文本
+import socket  #负责网络收发（发 UDP 包）
+import time    #用来拿当前时间算包序号 seq
 
 
 AXIS_MAP = {
@@ -29,7 +29,7 @@ AXIS_MAP = {
     "axis2_neg": (2, -1),
     "axis3_pos": (3, +1),
     "axis3_neg": (3, -1),
-}
+}#键值对
 
 ALL_CMDS = [
     "left", "right", "up", "down",
@@ -39,7 +39,7 @@ ALL_CMDS = [
     "axis3_pos", "axis3_neg",
     "home", "front", "side",
     "occluded", "stop",
-]
+]#列出所有允许的 --cmd，敲错名字时 argparse 会直接报错
 
 
 def send_and_print(sock: socket.socket, addr, payload: dict) -> None:
@@ -53,7 +53,7 @@ def send_and_print(sock: socket.socket, addr, payload: dict) -> None:
         print("[RECV] (timeout - no reply)")
 
 
-def main() -> int:
+def main() -> int:#结束返回0
     p = argparse.ArgumentParser(description="UDP 9876 4-axis debug sender for ESP32 arm")
     p.add_argument("--ip", required=True, help="ESP32 IP printed in Thonny Shell")
     p.add_argument("--port", type=int, default=9876)
@@ -70,7 +70,8 @@ def main() -> int:
         default=None,
         help="Move duration in ms (default: 120 for servo_delta, 400 for axis0~3, 1200 for viewpoints)",
     )
-    args = p.parse_args()
+    #解析命令行参数
+    args = p.parse_args()#真正读取命令行，把值存进args.ip、args.cmd、args.deg里
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.settimeout(2.0)
@@ -79,8 +80,10 @@ def main() -> int:
 
     if args.cmd in ("left", "right", "up", "down"):
         deg = 5.0 if args.deg is None else args.deg
+        #没传就用5.0
         ms = 120 if args.ms is None else args.ms
         yaw = -deg if args.cmd == "left" else (deg if args.cmd == "right" else 0.0)
+        #left对应-deg , right对应deg , 俯仰就置0.0
         pitch = deg if args.cmd == "up" else (-deg if args.cmd == "down" else 0.0)
         payload = {
             "msg_type": "servo_delta",
