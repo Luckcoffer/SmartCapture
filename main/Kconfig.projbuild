@@ -1,0 +1,90 @@
+menu "ESP heartbeat config"
+
+    config WIFI_SSID
+        string "Hotspot SSID (compute phone, 2.4 GHz)"
+        default "termux-hotspot"
+        help
+            SSID of the Wi-Fi hotspot created by the compute phone.
+            ESP32 only supports 2.4 GHz Wi-Fi.
+
+    config WIFI_PASSWORD
+        string "Hotspot password"
+        default "12345678"
+        help
+            Password of the compute phone hotspot. Leave empty for an open hotspot.
+
+    config DEVICE_NAME
+        string "Device name"
+        default "esp32-heartbeat"
+        help
+            Name reported in heartbeat broadcasts and /api/status.
+
+    config ESP_HTTP_PORT
+        int "HTTP port"
+        range 1 65535
+        default 8080
+        help
+            TCP port of the ESP HTTP server (Termux esp_link.py uses this port).
+
+    config HEARTBEAT_UDP_PORT
+        int "UDP heartbeat port"
+        range 1 65535
+        default 8766
+        help
+            UDP port for periodic broadcast heartbeats (Termux esp_link.py discover listens here).
+
+    config HEARTBEAT_INTERVAL_MS
+        int "UDP heartbeat interval (ms)"
+        range 200 60000
+        default 2000
+        help
+            How often the ESP broadcasts its presence.
+
+    config SERVO_UDP_ENABLED
+        bool "Enable UDP servo_delta receiver"
+        default y
+        help
+            Listen for single-line JSON servo_delta datagrams from the compute phone.
+            Currently the receiver only parses and tracks target angles (no PWM/servo output yet).
+
+    config SERVO_UDP_PORT
+        int "UDP servo command port"
+        range 1 65535
+        default 9876
+        help
+            ESP listens on this UDP port for servo_delta (QA W2 doc assumes 9876).
+
+    config SERVO_CMD_TIMEOUT_MS
+        int "Servo command timeout (ms)"
+        range 50 5000
+        default 300
+        help
+            No fresh TRACKING packet for this long -> hold current target (safety).
+
+    config SERVO_PAN_MIN_DEG
+        int "Pan min angle (deg)"
+        default -30
+        help
+            Software pan limit, in degrees relative to startup center.
+
+    config SERVO_PAN_MAX_DEG
+        int "Pan max angle (deg)"
+        default 30
+
+    config SERVO_TILT_MIN_DEG
+        int "Tilt min angle (deg)"
+        default -15
+
+    config SERVO_TILT_MAX_DEG
+        int "Tilt max angle (deg)"
+        default 15
+
+    config SERVO_MAX_STEP_DEG
+        int "Max servo delta per packet (deg)"
+        range 1 20
+        default 2
+        help
+            Clamp each yaw/pitch delta. 2 deg at 30 Hz would still be very fast;
+            keep small until calibration is done.
+
+endmenu
