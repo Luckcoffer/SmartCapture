@@ -4,8 +4,8 @@ import subprocess
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
-commit = "37b8ec26cb0395eb547bdfeb42109bd20b175ab9"
-expected = "561509bd9abfe75f0d5a78ea171137260bf5f430"
+commit = "a375450a4327c0eeda35fc7bd0ca7dc28ced3e4c"
+expected = "3c08a83e973234067d145d45cdbf94b4f1c88cf3"
 
 
 def git(*args):

@@ -133,6 +133,8 @@ class ProductTracker(YoloVit):
     """Keep one product identity across exits. Reset explicitly to change products."""
     def reset(self, custom_bbox=None):
         super().reset(custom_bbox)
+        self.memory_box = self.adaptive = None
+        self.missed = 0
         self.hue = None
         self.source = "none"
         self.recent=[]
@@ -177,6 +179,10 @@ class ProductTracker(YoloVit):
         if self.reference is None:
             return 1.
         score=self.compare(self.reference, signature)
+        # A recent view can support local motion, never replace the original identity.
+        if (self.adaptive is not None and self.memory_box and self.missed<=12
+                and _iou(box,self.memory_box)>.38 and score>=.39):
+            score=max(score,min(.59,self.compare(self.adaptive,signature)-.09))
         if self.side_reference is not None:
             side=self.compare(self.side_reference,signature)
             score=max(score,side-.025)
@@ -312,6 +318,7 @@ class ProductTracker(YoloVit):
                     return
                 prob=sim
             elif sim<(.50 if anchor else .58):
+                self.rejects.append([source,"appearance",round(sim,3)])
                 return
             if anchor and weak and (overlap<.5 or sim<.60):
                 return
@@ -348,6 +355,9 @@ class ProductTracker(YoloVit):
         if not options and self.reference is None:
             # Geometry-only acquisition needs a distinct, centred rectangle.
             for x,y,bw,bh in self.centre_rectangles(frame):
+                # Require detector corroboration before seeding a permanent identity.
+                if not any(_iou((x,y,bw,bh),b)>.42 for b,_ in self.proposals+self.zoom_candidates):
+                    continue
                 if (max(abs(x+bw/2-w/2)/w,abs(y+bh/2-h/2)/h)>.115 or
                         min(bw,bh)<14 or bw*bh>.26*w*h or max(bw,bh)>8*min(bw,bh)):
                     continue
@@ -372,7 +382,10 @@ class ProductTracker(YoloVit):
             self.hits=self.hits+1 if self.candidate and _iou(box,self.candidate)>.55 else 1
             self.candidate=box
             votes=sum(any(_iou(b,box)>.58 for b in boxes) for boxes in self.recent)
-            if max(self.hits,votes)<(5 if source=='geometry' else 4 if prob<.50 or source=='contour' else 3):
+            local = (self.memory_box and self.missed<=12 and source in ("yolo","zoom")
+                     and prob>=.45 and self.match>=.58 and _iou(box,self.memory_box)>.45)
+            required = 5 if source=="geometry" else 4 if prob<.50 or source=="contour" else 3
+            if max(self.hits,votes)<(2 if local else required):
                 self.reason='confirming'
                 return None,0.
         self.hits=0
@@ -469,6 +482,7 @@ class ProductTracker(YoloVit):
     def update(self,image):
         frame = cv2.cvtColor(image,cv2.COLOR_GRAY2BGR) if image.ndim==2 else image
         h,w = frame.shape[:2]
+        self.rejects=[]
         self.weak_support=False
         self.centre_candidates=[]
         self.zoom_candidates=[]
@@ -500,6 +514,12 @@ class ProductTracker(YoloVit):
         if not using_flow:
             self.flow_steps=0
         if d['visible']:
+            if (not using_flow and old and _iou(old,raw)>.65 and d["confidence"]>=.65
+                    and self.reference is not None and self.compare(self.reference,desc)>=.54
+                    and self.prev_desc is not None and self.compare(self.prev_desc,desc)>.74):
+                self.adaptive=desc
+            self.memory_box=tuple(raw)
+            self.missed=0
             self.prev_gray=gray
             if not using_flow:
                 self.prev_desc=desc
@@ -530,10 +550,12 @@ class ProductTracker(YoloVit):
             if not d['in_center_60'] or self.reason=='retry' or self.weak_count or self.source=='geometry' or self.transition is not None:
                 d.update(ready_to_record=False,action_hint='adjust_or_hold')
         else:
+            self.missed+=1
             self.filtered=None
             self.prev_gray=self.prev_desc=None
             self.side_votes=0
             self.transition=None
             self.transition_votes=0
+        d["appearance_rejections"]=self.rejects[:6]
         d.update(flow_steps=self.flow_steps,transition_active=self.transition is not None,side_template=self.side_reference is not None,centre_candidates=self.centre_candidates,zoom_candidates=self.zoom_candidates[:4],detection_source=self.source if d["visible"] else "none",reference_hue=self.hue,raw_bbox=raw,proposals=self.proposals,identity_score=self.match,lock_reason=self.reason)
         return d

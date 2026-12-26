@@ -1,5 +1,6 @@
 """Use a USB-connected K40 as MiniCam client and inference host."""
 import argparse
+import shlex
 import json
 import re
 import subprocess
@@ -103,8 +104,14 @@ def main():
             print(server.frame[0],flush=True)
             cmd=f"bash ~/filming_robot_yolo/dual_debug.sh 127.0.0.1 --port 18765 --seconds {args.seconds}"
             cmd+=f" --task-id {args.task_id} --target-id {args.target_id} --camera-id {args.camera_id}"
+            if args.pose_config:
+                cmd+=" --pose-config "+shlex.quote(args.pose_config)
+            if args.face_size:
+                cmd+=f" --face-size {args.face_size[0]} {args.face_size[1]}"
+            if args.learn_front_ratio:
+                cmd+=" --learn-front-ratio"
             if args.esp32:
-                cmd+=f" --esp32 {args.esp32[0]}:{args.esp32[1]}"
+                cmd+=f" --esp32 {args.esp32[0]}:{args.esp32[1]} --feedback-version {args.feedback_version}"
             if args.guide:
                 cmd+=" --guide"
             proc=subprocess.Popen(["ssh",*runner.ssh_base_args(),"127.0.0.1",cmd],

@@ -299,7 +299,7 @@ def cmd_deploy(args: argparse.Namespace) -> int:
         scp_to_phone(EDGE_DIR / "box_tracker.py", f"{REMOTE_DIR}/box_tracker.py", port=args.port)
     if args.yolo:
         ssh_exec(f"python3 -c 'import cv2; assert hasattr(cv2, \"TrackerVit_create\")' && mkdir -p {REMOTE_DIR}/models", port=args.port)
-        for name in ("vision_contract.py", "dual_debug.py", "dual_debug.sh", "dual_phone.py", "detect.sh", "yolo_vit.py", "models/carton.onnx", "models/vit.onnx"):
+        for name in ("vision_contract.py", "face_pose.py", "dual_debug.py", "dual_debug.sh", "dual_phone.py", "detect.sh", "yolo_vit.py", "models/carton.onnx", "models/vit.onnx"):
             scp_to_phone(EDGE_DIR / name, f"{REMOTE_DIR}/{name}", port=args.port)
     scp_to_phone(pipeline, f"{REMOTE_DIR}/edge_pipeline.py", port=args.port)
     scp_to_phone(EDGE_DIR / "qa_validator.py", f"{REMOTE_DIR}/qa_validator.py", port=args.port)

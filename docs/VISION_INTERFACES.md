@@ -40,6 +40,8 @@ HTTP 根地址 http://127.0.0.1:8091 。只监听本机，电脑调试脚本会�
 
 ### 观测字段
 
+拍摄面角点、姿态角、坐标系和标定步骤见[拍摄面姿态说明](FACE_POSE.md)。HTTP 和调试日志保留原字段，并提供与 UDP v2 一致的五个测量值。UDP v1 数据包保持原格式。
+
 | 字段 | 类型和含义 |
 |---|---|
 | schema_version, task_id, session_id, camera_id, target_id | 字符串。target_id 由调度指定，不能证明实物身份 |
@@ -49,12 +51,17 @@ HTTP 根地址 http://127.0.0.1:8091 。只监听本机，电脑调试脚本会�
 | width, height, rotation | 校正后宽高与已应用的顺时针角度 |
 | bbox, center_px, center_norm | [x,y,w,h]、像素中心、按宽高归一化的中心，坐标原点为左上角 |
 | dx_px, dy_px, dx, dy | 中心减画面中心。右正下正，dx=dx_px/width，dy=dy_px/height，即个人分工中的 ex、ey |
+| Roll、Pitch、Yaw | 拍摄面到校正后相机坐标系的横滚、俯仰和偏航，单位 °。与 roll_deg、pitch_deg、yaw_deg 一一对应 |
+| pose_valid、pose_reason | 姿态是否可用及无效原因。无效时三角度均为 null，位置仍可有效 |
+| face_corners_px、normal_cam | 同一候选面左上、右上、右下、左下的像素坐标，以及指向盒外的相机系单位法向量 |
 | area_ratio | 框面积除以画面面积，不能直接换算距离 |
 | visible, clipped, in_center_60 | 有框、触边、中心落在宽高各 60% 中央区，即 abs(dx)、abs(dy) 均不超过 0.30 |
 | state, tracking_state, confidence | 保留原状态及别名。分数含义随检测、跟踪或光流来源而变化，不是统一概率 |
 | identity_state, identity_score | confirmed、uncertain、lost。外观分数仅在可用时提供。confirmed 是算法估计，未做商品库身份认证 |
 | laplacian_var, stable_ms | 清晰度与连续通过构图质量检查的时长。间隔超过 250 ms 重新计时 |
 | ready_to_record, reject_reason, action_hint | 视觉就绪、拒绝原因数组、规则提示。不能替代动作回执和录制授权 |
+
+位置基准为整个商品检测框中心相对画面中心，角度基准为当前候选拍摄面相对相机。X 向右，Y 向下，Z 沿光轴向前。旋转顺序用矩阵表示为 `Rz(Roll) Ry(Yaw) Rx(Pitch)`。单轴变化时，顺时针横滚、下沿远离镜头、右沿靠近镜头分别对应三个正角。首帧、地面和机械臂基座都不作为角度零点。`tilt_deg` 仅用于二维预览。
 
 未检测到商品时偏差和框为 null。外观相似度至少 0.60、置信分数至少 0.50、锁定状态可靠且已建立参照才可能确认。就绪还要求底层跟踪稳定、没有贴边、居中、清晰度至少 20、面积占比至少 1.2%、连续质量通过至少 300 ms，并满足帧龄条件。小框仍能跟踪但不一定可拍。
 
@@ -85,11 +92,27 @@ observe 始终要求新帧，跳过第一张可能在途的画面，再要求 se
 
 ## 3 ESP32 控制组
 
-开启 --esp32 后，每个处理完成的新帧最多发一个 UTF-8 JSON UDP 数据报。无握手、无重传、不保证顺序，不含关节角或电机命令。以下示例只用于测试解析。
+两种启动入口都支持 `--esp32 IP:端口`。默认使用 `--feedback-version 1`，只需位置的旧程序可以继续使用。开启 --esp32 后，每个处理完成的新帧最多发一个 UTF-8 JSON UDP 数据报。无握手、无重传、不保证顺序，不含关节角或电机命令。以下示例只用于测试解析。
 
 ~~~json
 {"type":"vision_feedback","version":1,"task_id":"T001","session_id":"s1","target_id":"BOX01","seq":126,"observation_id":"s1-7","dx":0.03125,"dy":-0.041667,"area_ratio":0.125,"visible":true,"identity_ok":true,"confidence":0.93,"clipped":false,"valid":true,"age_ms":45}
 ~~~
+
+### UDP v2 五个测量值
+
+使用 `--esp32 192.168.1.103:9000 --feedback-version 2`，地址替换为实际接收端。相机标定和比例来源见[拍摄面姿态说明](FACE_POSE.md)。v2 包含 v1 的字段并将 version 设为 2，新增 `Roll`、`Pitch`、`Yaw`、`pose_valid`，字段名区分大小写。下列数值只用于说明格式。
+
+~~~json
+{"type":"vision_feedback","version":2,"task_id":"T001","session_id":"s1","target_id":"BOX01","seq":126,"observation_id":"s1-7","dx":0.03125,"dy":-0.041667,"Roll":-0.7,"Pitch":4.6,"Yaw":2.0,"area_ratio":0.125,"visible":true,"identity_ok":true,"confidence":0.93,"clipped":false,"valid":true,"pose_valid":true,"age_ms":45}
+~~~
+
+| valid | pose_valid | 接收端可用的测量值 |
+|---|---|---|
+| true | true | 五个量均可读，角度以度为单位 |
+| true | false | 只使用 dx、dy。缺少标定、四角不全或姿态有歧义时，角度为 null |
+| false | false | 五个量均为 null，不沿用上一帧 |
+
+零表示测量值恰好为零。不要把 null 转成零，也不要直接把视觉角度作为目标关节角。机械臂环绕时，目标机位本身可能要求非零角度。
 
 控制端核对来源、任务、目标和授权会话，按 seq 去重并丢弃乱序。valid 要求目标可见、身份确认、有参照、未触边、帧龄已知且小于 250 ms。无效时 dx、dy 均为 null。valid 与拍摄就绪用途不同，偏离中心时仍可有有效反馈。age_ms 估算到手机发包前，不含 Wi-Fi 和接收端排队时间。
 
@@ -107,4 +130,4 @@ observe 始终要求新帧，跳过第一张可能在途的画面，再要求 se
 
 ## 5 联调验证
 
-在项目根目录把队友 minicam_lib.py 所在目录加入 PYTHONPATH 后执行 python tests/test_vision_api.py 和 python tests/test_observations.py。前者检查双模式和旧显示通道，后者用本机回环检查新帧、超时、UDP、重置、历史图像及区间分割。还需真实设备验证旋转方向、断连停止、动作到位后新帧及原片回读。评测居中率使用人工复核的真实可见帧作分母。
+在项目根目录把队友 minicam_lib.py 所在目录加入 PYTHONPATH 后执行 python tests/test_vision_api.py 和 python tests/test_observations.py。前者检查双模式和旧显示通道，后者用本机回环检查新帧、超时、UDP v1/v2、重置、历史图像及区间分割。运行 python tests/test_face_pose.py 检查角度方向和四角点解算。还需真实设备验证旋转方向、断连停止、动作到位后新帧及原片回读。评测居中率使用人工复核的真实可见帧作分母。

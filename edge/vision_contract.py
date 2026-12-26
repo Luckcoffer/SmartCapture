@@ -26,14 +26,43 @@ def destination(s):
     return str(addr),int(port)
 
 
+def positive_size(value):
+    size = float(value)
+    if not math.isfinite(size) or not 0 < size <= 1e6:
+        raise ValueError("Invalid face dimension")
+    return size
+
+
 def arguments(parser):
     parser.add_argument("--task-id",type=identifier,default="live")
     parser.add_argument("--camera-id",type=identifier,default="CAM_A")
     parser.add_argument("--target-id",type=identifier,default="BOX_01")
+    parser.add_argument("--pose-config", help="Calibration JSON on the inference phone")
+    shape = parser.add_mutually_exclusive_group()
+    shape.add_argument("--face-size", nargs=2, type=positive_size, metavar=("WIDTH","HEIGHT"))
+    shape.add_argument("--learn-front-ratio", action="store_true")
     parser.add_argument("--esp32",type=destination,metavar="IP:PORT")
+    parser.add_argument("--feedback-version", type=int, choices=(1, 2), default=1,
+                        help="UDP v1: dx/dy, v2: also Roll/Pitch/Yaw in degrees")
 
 
-def feedback(d):
+def trusted_target(d):
+    score = d.get("identity_score")
+    return bool(d["visible"] and d["bbox"] is not None and score is not None and score >= .60
+                and d["confidence"] >= .50 and not d.get("transition_active")
+                and d.get("lock_reason") == "locked" and d.get("detection_source") != "geometry")
+
+
+def pose_angles(d):
+    """The three named control fields are one measurement in camera coordinates."""
+    values = [d.get(k) for k in ("roll_deg", "pitch_deg", "yaw_deg")]
+    if not d.get("pose_valid") or not all(isinstance(v, (int, float)) and math.isfinite(v)
+                                          for v in values):
+        values = [None, None, None]
+    return dict(zip(("Roll", "Pitch", "Yaw"), values))
+
+
+def feedback(d, version=1):
     ok=d["identity_state"]=="confirmed"
     valid=bool(ok and d.get("reference_id") and d["visible"] and not d["clipped"] and d.get("frame_age_ms") is not None
                and 0<=d["frame_age_ms"] and d["result_age_ms"]<250
@@ -43,13 +72,17 @@ def feedback(d):
     packet.update(type="vision_feedback",version=1,identity_ok=ok,valid=valid,
                   age_ms=d["result_age_ms"],dx=d["dx"] if valid else None,
                   dy=d["dy"] if valid else None)
+    if version == 2:
+        angles = pose_angles(d if valid else {})
+        packet.update(version=2, pose_valid=angles["Roll"] is not None, **angles)
     return packet
 
 
 class Observations:
-    def __init__(self,task="live",camera="CAM_A",target="BOX_01",endpoint=None):
+    def __init__(self,task="live",camera="CAM_A",target="BOX_01",endpoint=None,feedback_version=1):
         self.cv=threading.Condition()
         self.endpoint=endpoint
+        self.feedback_version=feedback_version
         self.sock=socket.socket(socket.AF_INET,socket.SOCK_DGRAM) if endpoint else None
         if self.sock:
             self.sock.setblocking(False)
@@ -89,10 +122,7 @@ class Observations:
             age=d.get("frame_age_ms")
             d["result_age_ms"]=max(0,age or 0)+round((time.monotonic()-t)*1000)
             d["area_ratio"]=round(box[2]*box[3]/(d["width"]*d["height"]),6) if seen else None
-            score=d.get("identity_score")
-            trusted=(seen and score is not None and score>=.60 and d["confidence"]>=.50
-                     and not d.get("transition_active") and d.get("lock_reason")=="locked"
-                     and d.get("detection_source")!="geometry")
+            trusted=trusted_target(d)
             d["identity_state"]="confirmed" if trusted else "uncertain" if seen else "lost"
             if not seen:
                 d.update(bbox=None,dx=None,dy=None,dx_px=None,dy_px=None,center_norm=None,center_px=None)
@@ -115,6 +145,9 @@ class Observations:
                 self.reference=raw
                 self.reference_id=oid
             d["reference_id"]=self.reference_id
+            if d.get("pose_valid") and (not trusted or self.reference is None or d["result_age_ms"]>=250):
+                d.update(pose_valid=False, pose_reason="FRAME_STALE" if d["result_age_ms"]>=250 else "NO_REFERENCE",
+                         roll_deg=None, pitch_deg=None, yaw_deg=None, normal_cam=None, reprojection_error_px=None)
             if trusted and self.reference is None:
                 d["identity_state"]="uncertain"
                 reasons.append("NO_REFERENCE")
@@ -128,6 +161,7 @@ class Observations:
                 reasons.append("UNSTABLE")
             d.update(reject_reason=reasons,ready_to_record=not reasons,
                      action_hint="ready" if not reasons else "adjust_or_hold" if trusted else "wait")
+            d.update(pose_angles(d))
             self.live=(t,d.copy(),overlay)
             self.cache[oid]=(self.live,raw)
             if len(self.cache)>16:
@@ -135,7 +169,7 @@ class Observations:
             self.cv.notify_all()
             if self.sock:
                 try:
-                    self.sock.sendto(json.dumps(feedback(d),allow_nan=False).encode(),self.endpoint)
+                    self.sock.sendto(json.dumps(feedback(d, self.feedback_version),allow_nan=False).encode(),self.endpoint)
                 except OSError as exc:
                     print("UDP feedback failed:",exc)
 

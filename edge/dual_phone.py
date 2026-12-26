@@ -2,6 +2,7 @@
 import argparse
 from contextlib import contextmanager
 import vision_contract as vc
+from face_pose import Calibration, FacePose, draw_face, empty_pose
 import json
 import threading
 import time
@@ -19,7 +20,7 @@ PAGE = """<!doctype html><html lang="zh"><meta charset="utf-8">
 header{padding:14px;color:#7ce6bf}img{max-height:73vh;max-width:100%;display:block;margin:auto}
 p{font-variant-numeric:tabular-nums;margin:12px}small{color:#adbdca}</style>
 <header>SmartCapture　商品定位</header><img hidden><p>连接中…</p>
-<small>绿框为目标，红点为目标中心，青色十字为画面中心<br>向右、向下为正，单位为像素</small>
+<small>绿框为目标，蓝线为候选拍摄面，黄点为四角。R / P / Y 为横滚、俯仰、偏航角（度）<br>向右、向下为正，单位为像素</small>
 <script>
 const img=document.querySelector('img'), info=document.querySelector('p');
 async function poll(){
@@ -42,11 +43,15 @@ poll()
 
 RESULT_PORT = 8091
 hub=vc.Observations()
+face_pose=FacePose()
 
 
 def configure(args):
-    global hub
-    hub=vc.Observations(args.task_id,args.camera_id,args.target_id,args.esp32)
+    global hub, face_pose
+    camera = Calibration.load(args.pose_config) if args.pose_config else None
+    aspect = args.face_size[0]/args.face_size[1] if args.face_size else None
+    face_pose = FacePose(camera, aspect, args.learn_front_ratio)
+    hub=vc.Observations(args.task_id,args.camera_id,args.target_id,args.esp32,args.feedback_version)
 
 
 INVALID_EVENTS = frozenset(("link_lost", "preview_stale", "preview_unavailable", "preview_link_error"))
@@ -61,7 +66,7 @@ def duplicate_frame(frame, previous):
 
 
 latest = None
-WAIT = dict(seq=None, mono_ms=None, epoch_ms=None, frame_age_ms=None, fetch_ms=None,
+WAIT = dict(**empty_pose("WAITING"), **vc.pose_angles({}), face_corners_px=None, face_aspect=None, seq=None, mono_ms=None, epoch_ms=None, frame_age_ms=None, fetch_ms=None,
             rotation=None, width=None, height=None, clipped=False, inference_ms=None,
             distance_px=None, state="waiting", visible=False, ready_to_record=False, action_hint="wait",
             bbox=None, center_px=None, center_norm=None, dx_px=None, dy_px=None,
@@ -75,7 +80,8 @@ def current_result(snap):
         if age<1000:
             result={**WAIT,**snap[1],"result_age_ms":age}
             if age>=250:
-                result.update(ready_to_record=False,action_hint="wait",
+                result.update(**empty_pose("FRAME_STALE"), **vc.pose_angles({}),
+                              ready_to_record=False,action_hint="wait",
                               reject_reason=list(dict.fromkeys(result["reject_reason"]+["FRAME_STALE"])))
             return result,snap[2]
     return dict(WAIT,**hub.meta(),result_age_ms=None,observation_id=None,reference_id=hub.reference_id,
@@ -176,6 +182,39 @@ class View(BaseHTTPRequestHandler):
         self._send_bytes(200, mime, data)
 
 
+def estimate_tilt(img, box):
+    """Clockwise deviation from the nearest image axis, modulo 90 degrees."""
+    x,y,w,h=box
+    if min(w,h)<32:
+        return None
+    pad=min(w,h)//16
+    roi=img[max(0,y-pad):y+h+pad,max(0,x-pad):x+w+pad]
+    gray=cv2.cvtColor(roi,cv2.COLOR_BGR2GRAY)
+    if max(gray.shape)>360:
+        scale=360/max(gray.shape)
+        gray=cv2.resize(gray,None,fx=scale,fy=scale)
+    lines=cv2.createLineSegmentDetector().detect(gray)[0]
+    if lines is None:
+        return None
+    lines=lines.reshape(-1,4)
+    dx,dy=(lines[:,2:]-lines[:,:2]).T
+    length=np.hypot(dx,dy)
+    keep=length>max(14,.22*min(gray.shape))
+    if keep.sum()<3:
+        return None
+    angles=np.degrees(np.arctan2(dy[keep],dx[keep]))
+    weights=length[keep]
+    # Perpendicular carton edges vote for the same orientation.
+    mean=np.sum(weights*np.exp(4j*np.radians(angles)))
+    centre=np.degrees(np.angle(mean))/4
+    residual=(angles-centre+45)%90-45
+    good=np.abs(residual)<6
+    if good.sum()<3 or weights[good].sum()<.55*weights.sum():
+        return None
+    angle=centre+np.average(residual[good],weights=weights[good])
+    return round(float((angle+45)%90-45),1)
+
+
 def process(model, f):
     start = time.monotonic()
     img = cv2.imdecode(np.frombuffer(f["jpeg"], np.uint8),
@@ -198,15 +237,30 @@ def process(model, f):
             hub.pending=False
         generation=hub.session
     d = model.update(img)
+    tilt=estimate_tilt(img,d["bbox"]) if d["visible"] else None
+    d.update(tilt_deg=tilt,tilt_valid=tilt is not None,
+             is_level=None if tilt is None else abs(tilt)<=3,
+             tilt_direction=None if tilt is None else "clockwise" if tilt>0 else "counterclockwise" if tilt<0 else "level")
     d.update({k:f.get(k) for k in ("seq","mono_ms","epoch_ms","frame_age_ms","fetch_ms","rotation")})
-    d.update(width=w, height=h, clipped=False, inference_ms=round((time.monotonic()-start)*1000,2))
+    d.update(width=w, height=h, clipped=False)
     if d["visible"]:
         x,y,bw,bh = d["bbox"]
         d["clipped"] = min(x,y,w-x-bw,h-y-bh) <= 1
         if d["clipped"]:
             d.update(ready_to_record=False, action_hint="adjust_or_hold")
+    age = f.get("frame_age_ms")
+    trusted = (vc.trusted_target(d) and age is not None and 0 <= age < 250
+               and d["laplacian_var"] >= 20)
+    d.update(face_pose.measure(img, d, generation, trusted))
+    d["inference_ms"] = round((time.monotonic()-start)*1000,2)
+    if d["visible"]:
         cv2.rectangle(img,(x,y),(x+bw-1,y+bh-1),(50,235,88),2)
         cv2.circle(img,tuple(map(round,d["center_px"])),5,(0,0,255),-1)
+        label="Tilt --" if tilt is None else f"Tilt {tilt:+.1f} deg"
+        origin=(max(2,min(x,w-180)),y-9 if y>32 else min(h-6,y+bh+24))
+        for colour,thickness in [((0,0,0),4),((80,245,255),2)]:
+            cv2.putText(img,label,origin,cv2.FONT_HERSHEY_SIMPLEX,.65,colour,thickness,cv2.LINE_AA)
+    draw_face(img, d)
     cv2.drawMarker(img,(w//2,h//2),(255,255,0),cv2.MARKER_CROSS,22,2)
     overlay=cv2.imencode(".jpg",img,[cv2.IMWRITE_JPEG_QUALITY,82])[1].tobytes()
     with hub.cv:
