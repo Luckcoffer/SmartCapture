@@ -16,8 +16,8 @@
    axis2_pos / axis2_neg  (2 号小臂前后)
    axis3_pos / axis3_neg  (3 号腕部俯仰)
    axis4_pos / axis4_neg  (4 号末端黑舵机——控制镜头朝向)
-4. 固定机位与空间平移：
-   home / front / side / move_xyz
+4. 固定机位、组合拍摄动作与空间平移：
+   home / front / side / photo / move_xyz
 5. 读取真实电机状态与安全操作（学长 VLA 数据 & 手摆机位）：
    read_state / unlock（卸力，记得托住机械臂！）/ lock（恢复锁紧）/ stop
 """
@@ -50,9 +50,21 @@ ALL_CMDS = [
     "axis2_pos", "axis2_neg",
     "axis3_pos", "axis3_neg",
     "axis4_pos", "axis4_neg",
-    "home", "front", "side", "move_xyz",
+    "home", "front", "side", "photo", "move_xyz",
     "read_state", "unlock", "lock",
     "occluded", "stop",
+]
+
+# photo 组合动作（需从 front 姿态出发）：先右摆避障 -> 切到 side -> 1/2 轴微调 -> 4 号轴左转 8x15°
+PHOTO_STEPS = [
+    ("0号底座右转 15°（避障）", {"msg_type": "servo_axis", "axis": 0, "delta_deg": -15.0, "time_ms": 500, "state": "TRACKING"}, 0.55),
+    ("0号底座右转 10°（到位 -25°）", {"msg_type": "servo_axis", "axis": 0, "delta_deg": -10.0, "time_ms": 400, "state": "TRACKING"}, 0.45),
+    ("切换右侧面机位 side", {"msg_type": "move_to_viewpoint", "viewpoint": "side", "time_ms": 1500}, 1.60),
+    ("1号大臂微降 8°", {"msg_type": "servo_axis", "axis": 1, "delta_deg": -8.0, "time_ms": 400, "state": "TRACKING"}, 0.45),
+    ("2号小臂下压 15°", {"msg_type": "servo_axis", "axis": 2, "delta_deg": 15.0, "time_ms": 500, "state": "TRACKING"}, 0.55),
+] + [
+    (f"4号电机左转 15° ({i}/8)", {"msg_type": "servo_axis", "axis": 4, "delta_deg": -15.0, "time_ms": 400, "state": "TRACKING"}, 0.45)
+    for i in range(1, 9)
 ]
 
 
@@ -66,6 +78,20 @@ def send_and_print(sock, addr, payload):
         print("[RECV]", resp.decode("utf-8", errors="replace"))
     except socket.timeout:
         print("[RECV] (timeout - no reply)")
+
+
+def run_photo_sequence(sock, addr, seq):
+    """从 front 姿态执行组合拍摄动作 photo：绕至长方体右侧面并旋转 4 号轴对准右侧面。"""
+    total = len(PHOTO_STEPS)
+    for idx, (desc, base_payload, wait_s) in enumerate(PHOTO_STEPS, start=1):
+        seq = max(seq + 1, int(time.time() * 100))
+        payload = dict(base_payload)
+        payload["seq"] = seq
+        print(f"\n[STEP {idx}/{total}] {desc}")
+        send_and_print(sock, addr, payload)
+        if wait_s > 0:
+            time.sleep(wait_s)
+    print("\n[DONE] photo 动作执行完成。")
 
 
 def main():
@@ -189,6 +215,9 @@ def main():
             "viewpoint": args.cmd,
             "time_ms": ms,
         }
+    elif args.cmd == "photo":
+        run_photo_sequence(sock, addr, seq)
+        return 0
     elif args.cmd == "move_xyz":
         ms = 800 if args.ms is None else args.ms
         payload = {

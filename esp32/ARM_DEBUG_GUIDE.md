@@ -71,6 +71,7 @@
 | `home` | 回到直立中位（全轴 `1500`） | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd home` |
 | `front` | 切换到正面拍摄机位示例 | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd front` |
 | `side` | 切换到右侧面拍摄机位示例 | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd side` |
+| `photo` | 从 `front` 绕至右侧面并让 4 号轴左转对准右侧面（13 步组合动作） | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd photo` |
 | `stop` | 立刻急停所有轴 | `python esp32/test_udp_arm.py --ip 10.182.169.209 --cmd stop` |
 
 ---
