@@ -280,13 +280,22 @@ def receive(client, model):
     global latest
     prev = None
     last_print = 0
+    last_clock_try = 0
     def event(ev):
         if ev.get("event") in INVALID_EVENTS:
             invalidate()
             time.sleep(.15)
     while True:
-        feed = FrameFeed(client,poll_interval=.02,status_timeout=1,stale_seconds=1,on_event=event)
+        feed = FrameFeed(client,poll_interval=.005,status_timeout=1,stale_seconds=1,on_event=event)
         for f in feed.iter_frames():
+            if feed.clock_offset_ms is None and time.monotonic()-last_clock_try>=2.0:
+                last_clock_try = time.monotonic()
+                try:
+                    hr, health = client.health(timeout=0.5)
+                    if hr.error is None and hr.status == 200 and isinstance(health, dict):
+                        feed.clock_offset_ms = int(health["clock"]["epoch_ms"]) - int(time.time()*1000)
+                except Exception:
+                    pass
             seq = f["seq"]
             if stale_frame(f):
                 invalidate()

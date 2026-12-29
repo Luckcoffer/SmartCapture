@@ -48,9 +48,19 @@ def arguments(parser):
 
 def trusted_target(d):
     score = d.get("identity_score")
-    return bool(d["visible"] and d["bbox"] is not None and score is not None and score >= .60
-                and d["confidence"] >= .50 and not d.get("transition_active")
-                and d.get("lock_reason") == "locked" and d.get("detection_source") != "geometry")
+    return bool(d["visible"] and d["bbox"] is not None and score is not None and score >= .44
+                and d["confidence"] >= .30 and not d.get("transition_active")
+                and d.get("lock_reason") in ("locked", "retry", "flow")
+                and d.get("detection_source") != "geometry")
+
+
+def trackable_target(d):
+    """实时跟拍判定：目标稳定可见且外观匹配时，即使处于盒面过渡态(transition_active)也不断流。"""
+    score = d.get("identity_score")
+    return bool(d["visible"] and d["bbox"] is not None and score is not None and score >= .42
+                and d["confidence"] >= .28
+                and d.get("lock_reason") in ("locked", "retry", "flow", None)
+                and d.get("detection_source") != "geometry")
 
 
 def pose_angles(d):
@@ -64,9 +74,11 @@ def pose_angles(d):
 
 def feedback(d, version=1):
     ok=d["identity_state"]=="confirmed"
-    valid=bool(ok and d.get("reference_id") and d["visible"] and not d["clipped"] and d.get("frame_age_ms") is not None
-               and 0<=d["frame_age_ms"] and d["result_age_ms"]<250
-               and d["confidence"]>=.5 and d.get("lock_reason") not in ("retry","flow"))
+    track_ok = ok or trackable_target(d)
+    age=d.get("frame_age_ms")
+    valid=bool(track_ok and d.get("reference_id") and d["visible"]
+               and (age is None or 0<=age) and d["result_age_ms"]<280
+               and d["confidence"]>=.28 and d.get("lock_reason") in ("locked","retry","flow",None))
     packet={k:d[k] for k in ("task_id","session_id","target_id","seq","observation_id",
                               "area_ratio","visible","confidence","clipped")}
     packet.update(type="vision_feedback",version=1,identity_ok=ok,valid=valid,
@@ -136,12 +148,13 @@ class Observations:
             if d["result_age_ms"]>=250:
                 reasons.append("FRAME_STALE")
             if seen:
-                for test,name in [(d["confidence"]<.5,"LOW_CONFIDENCE"),(d["clipped"],"CLIPPED"),
+                for test,name in [(d["confidence"]<.30,"LOW_CONFIDENCE"),(d["clipped"],"CLIPPED"),
                                   (not d["in_center_60"],"OFF_CENTER"),(d["laplacian_var"]<20,"BLURRED"),
                                   (d["area_ratio"]<.012,"TOO_SMALL")]:
                     if test:
                         reasons.append(name)
-            if trusted and not d["clipped"] and not self.reference and not reasons:
+            fresh_time = (age is None or age >= 0) and d["result_age_ms"] < 280
+            if trusted and not self.reference and fresh_time:
                 self.reference=raw
                 self.reference_id=oid
             d["reference_id"]=self.reference_id
