@@ -264,9 +264,9 @@ python esp_link.py status                        # GET /api/status
 ## 八、本次实际验证范围
 
 - 已在 Windows（Python 3.12，仅标准库实现）跑通 `python selftest.py`：20/20 通过；并用 Mock 做了 CLI 冒烟（health/preview/status/record/fetch/events/watch/observe/live 本地页面与 /frame.jpg、/status.json、`--password` 场景）。ESP 心跳的 Termux 侧（`esp_link.py` ping/status/discover 解析）也在自测里用假 HTTP/UDP 验证。0.7.0 鉴权（自动登录、token 复用、SESSION_REPLACED 不抢会话、密码错/5 次 429）在 Mock 上验证，**尚未在真实 0.7.0 手机上跑**。
-- **ESP 固件已编译通过**：ESP-IDF v6.1.1、目标 esp32、纯英文路径 `C:\esp\esp_heartbeat`，产物 `build\esp_heartbeat.bin`（827,056 字节）。**尚未在实物 ESP32 上烧录/联网验证**。
+- **ESP 固件已编译并烧录、实物已连上计算端热点**：ESP-IDF v6.1.1、目标 esp32、纯英文路径 `C:\esp\esp_heartbeat`，产物 `build\esp_heartbeat.bin`（827,056 字节）；2026-12-25 确认 Termux `esp_link.py` 已连通 ESP（串口曾显示 Got IP `10.220.165.244`）。**下一步才是舵机/云台控制，当前固件仍只做心跳与回执**。
 - **真机已验证一次完整链路**：计算端 Termux（Python 3.14.10）+ 拍摄端 Redmi 2312DRA50C / Android 16 / MiniCam 0.2.0，`health → preview → record` 成功；`s001.mp4` 时长 9.89 s、约 24 MB，sha256 三方一致，`ffprobe` 解码通过。证据在 `runs/record-20261218-200541-5afa8a/`。
-- **真机尚未验证**：`observe` 连续取帧与 `live` 实时预览（Mock 上已验证）、真机故障用例（重复 segment / 断连 / 权限拒绝）、第二台不同型号手机、计算端高通型号与温升记录、ESP 实物心跳。
+- **真机尚未验证**：`observe` 连续取帧与 `live` 实时预览（Mock 上已验证）、真机故障用例（重复 segment / 断连 / 权限拒绝）、第二台不同型号手机、计算端高通型号与温升记录、ESP 舵机/云台控制（心跳链路已连通）。
 - 真机验收还必须补：真实商品盒、正面/侧面构图、画面中目标中心在中央 60% 区域的占比等视觉指标（本目录只提供连续帧与时间戳；识别、置信度、构图就绪由视觉模块实现）。
 
 ---
