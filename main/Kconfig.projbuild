@@ -87,4 +87,45 @@ menu "ESP heartbeat config"
             Clamp each yaw/pitch delta. 2 deg at 30 Hz would still be very fast;
             keep small until calibration is done.
 
+    config VISION_UDP_ENABLED
+        bool "Enable UDP vision_feedback v2 receiver"
+        default y
+        help
+            Listen for vision_feedback v2 datagrams from the vision service.
+            This is a transport receiver/forwarder only; it does not drive servos.
+
+    config VISION_UDP_PORT
+        int "UDP vision_feedback port"
+        range 1 65535
+        default 9000
+        help
+            ESP listens on this UDP port for vision_feedback v2
+            (the vision branch example uses --esp32 IP:9000).
+
+    config VISION_FORWARD_ENABLED
+        bool "Forward vision_feedback v2 to another UDP endpoint"
+        default n
+        help
+            Enable to forward every valid vision_feedback v2 datagram unchanged
+            to the configured target IP/port. Leave disabled if the driver reads
+            GET /api/vision instead.
+
+    config VISION_FORWARD_HOST
+        string "Vision forward target IPv4"
+        default ""
+        help
+            Target IPv4 for forwarding; required when forwarding is enabled.
+
+    config VISION_FORWARD_PORT
+        int "Vision forward target UDP port"
+        range 1 65535
+        default 9001
+
+    config VISION_STALE_MS
+        int "Vision feedback stale threshold (ms)"
+        range 100 10000
+        default 1000
+        help
+            GET /api/vision reports stale=true when no valid v2 packet arrived for this long.
+
 endmenu

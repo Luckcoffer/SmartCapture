@@ -6,6 +6,7 @@
  *   GET /api/ping?seq=N           回 {"ok":true,"type":"pong","seq":N,"uptime_ms":...,"free_heap":...,"rssi":...}
  *   GET /api/status               设备/网络/运行状态
  *   GET /api/servo                UDP 跟拍接收状态（目标角/是否保持/最后包年龄/计数）
+ *   GET /api/vision               UDP 视觉反馈 v2 接收/转发状态（五测量值/pose_valid/计数）
  *
  * UDP 广播 (默认端口 8766, 每 2 秒):
  *   {"type":"esp_heartbeat","name":"...","ip":"...","port":8080,"uptime_ms":...,"rssi":...,"free_heap":...}
@@ -15,6 +16,13 @@
  *    "yaw_delta_deg":1.48,"pitch_delta_deg":0.0,"in_box60":true,"conf":0.93,"state":"TRACKING"}
  *   只接收/解析/累加目标角/限位/超时标记，并暴露 /api/servo；
  *   PWM、舵机驱动和标定由驱动同学负责。
+ *
+ * UDP 视觉反馈 v2 (默认 9000, ESP 监听; 可选原样转发):
+ *   {"type":"vision_feedback","version":2,"task_id":...,"session_id":...,"target_id":...,
+ *    "seq":...,"observation_id":...,"dx":...,"dy":...,"Roll":...,"Pitch":...,"Yaw":...,
+ *    "area_ratio":...,"visible":...,"identity_ok":...,"confidence":...,"clipped":...,
+ *    "valid":...,"pose_valid":...,"age_ms":...}
+ *   只做接收/校验/状态查询(/api/vision)；配置 VISION_FORWARD_ENABLED 后原样 UDP 转发。
  */
 
 #include <ctype.h>
@@ -189,6 +197,23 @@ static bool json_string(const char *json, const char *key, char *out, size_t out
     }
     out[i] = '\0';
     return true;
+}
+
+static bool json_bool(const char *json, const char *key, bool *out)
+{
+    const char *p = json_value(json, key);
+    if (p == NULL) {
+        return false;
+    }
+    if (strncmp(p, "true", 4) == 0) {
+        *out = true;
+        return true;
+    }
+    if (strncmp(p, "false", 5) == 0) {
+        *out = false;
+        return true;
+    }
+    return false;
 }
 
 static double clamp_double(double v, double lo, double hi)
@@ -393,6 +418,249 @@ static void servo_status_json(char *buf, size_t buf_len)
     xSemaphoreGive(s_servo_lock);
 }
 
+/* ---------------------------------------------------------------- 视觉反馈 v2 接收/转发（UDP 9000） */
+
+typedef struct {
+    bool have_packet;
+    bool forward_active;
+    int64_t last_rx_us;
+    int32_t last_seq;
+    char task_id[48];
+    char session_id[48];
+    char target_id[48];
+    char observation_id[48];
+    double dx;
+    double dy;
+    double roll;
+    double pitch;
+    double yaw;
+    double area_ratio;
+    double confidence;
+    bool visible;
+    bool identity_ok;
+    bool clipped;
+    bool valid;
+    bool pose_valid;
+    int32_t age_ms;
+    char last_error[32];
+    uint32_t rx_packets;
+    uint32_t valid_packets;
+    uint32_t invalid_packets;
+    uint32_t forwarded_packets;
+    uint32_t forward_failures;
+} vision_state_t;
+
+static vision_state_t s_vision;
+static SemaphoreHandle_t s_vision_lock = NULL;
+
+/* 当前只接收 vision_feedback v2；不驱动舵机，也不把测量值换算成运动指令。 */
+static void handle_vision_datagram(const char *json, size_t len, int fwd_sock,
+                                   const struct sockaddr_in *fwd_addr)
+{
+    char type[24] = "";
+    char task_id[48] = "";
+    char session_id[48] = "";
+    char target_id[48] = "";
+    char observation_id[48] = "";
+    int32_t version = 0, seq = 0, age_ms = -1;
+    double dx = 0, dy = 0, roll = 0, pitch = 0, yaw = 0, area_ratio = 0, confidence = 0;
+    bool visible = false, identity_ok = false, clipped = false;
+    bool valid = false, pose_valid = false;
+
+    bool have_type = json_string(json, "type", type, sizeof(type));
+    bool have_version = json_int32(json, "version", &version);
+    bool have_seq = json_int32(json, "seq", &seq);
+    (void)json_string(json, "task_id", task_id, sizeof(task_id));
+    (void)json_string(json, "session_id", session_id, sizeof(session_id));
+    (void)json_string(json, "target_id", target_id, sizeof(target_id));
+    (void)json_string(json, "observation_id", observation_id, sizeof(observation_id));
+    (void)json_number(json, "dx", &dx);
+    (void)json_number(json, "dy", &dy);
+    (void)json_number(json, "Roll", &roll);
+    (void)json_number(json, "Pitch", &pitch);
+    (void)json_number(json, "Yaw", &yaw);
+    (void)json_number(json, "area_ratio", &area_ratio);
+    (void)json_number(json, "confidence", &confidence);
+    (void)json_bool(json, "visible", &visible);
+    (void)json_bool(json, "identity_ok", &identity_ok);
+    (void)json_bool(json, "clipped", &clipped);
+    (void)json_bool(json, "valid", &valid);
+    (void)json_bool(json, "pose_valid", &pose_valid);
+    (void)json_int32(json, "age_ms", &age_ms);
+
+    char err[32] = "";
+    if (!have_type || strcmp(type, "vision_feedback") != 0) {
+        strcpy(err, "NOT_VISION_FEEDBACK");
+    } else if (!have_version || version != 2) {
+        strcpy(err, "NOT_VERSION_2");
+    } else if (!have_seq) {
+        strcpy(err, "NO_SEQ");
+    }
+
+    int64_t now_us = esp_timer_get_time();
+    uint32_t valid_count = 0;
+    xSemaphoreTake(s_vision_lock, portMAX_DELAY);
+    s_vision.rx_packets++;
+    if (err[0] != '\0') {
+        s_vision.invalid_packets++;
+        snprintf(s_vision.last_error, sizeof(s_vision.last_error), "%s", err);
+        xSemaphoreGive(s_vision_lock);
+        ESP_LOGW(TAG, "invalid vision datagram: %s", err);
+        return;
+    }
+    s_vision.have_packet = true;
+    s_vision.last_rx_us = now_us;
+    s_vision.last_seq = seq;
+    snprintf(s_vision.task_id, sizeof(s_vision.task_id), "%s", task_id);
+    snprintf(s_vision.session_id, sizeof(s_vision.session_id), "%s", session_id);
+    snprintf(s_vision.target_id, sizeof(s_vision.target_id), "%s", target_id);
+    snprintf(s_vision.observation_id, sizeof(s_vision.observation_id), "%s", observation_id);
+    s_vision.dx = dx;
+    s_vision.dy = dy;
+    s_vision.roll = roll;
+    s_vision.pitch = pitch;
+    s_vision.yaw = yaw;
+    s_vision.area_ratio = area_ratio;
+    s_vision.confidence = confidence;
+    s_vision.visible = visible;
+    s_vision.identity_ok = identity_ok;
+    s_vision.clipped = clipped;
+    s_vision.valid = valid;
+    s_vision.pose_valid = pose_valid;
+    s_vision.age_ms = age_ms;
+    s_vision.last_error[0] = '\0';
+    s_vision.valid_packets++;
+    valid_count = s_vision.valid_packets;
+    xSemaphoreGive(s_vision_lock);
+
+    if (fwd_sock >= 0 && fwd_addr != NULL) {
+        int sent = (int)sendto(fwd_sock, json, len, 0,
+                               (const struct sockaddr *)fwd_addr, sizeof(*fwd_addr));
+        xSemaphoreTake(s_vision_lock, portMAX_DELAY);
+        if (sent == (int)len) {
+            s_vision.forwarded_packets++;
+        } else {
+            s_vision.forward_failures++;
+            snprintf(s_vision.last_error, sizeof(s_vision.last_error), "%s", "FORWARD_FAILED");
+        }
+        xSemaphoreGive(s_vision_lock);
+    }
+
+    if (valid_count % 30 == 1) {
+        ESP_LOGI(TAG, "vision seq=%ld valid=%d pose_valid=%d dx=%.4f dy=%.4f",
+                 (long)seq, (int)valid, (int)pose_valid, dx, dy);
+    }
+}
+
+static void vision_udp_task(void *arg)
+{
+    (void)arg;
+    int sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (sock < 0) {
+        ESP_LOGE(TAG, "vision UDP socket failed");
+        vTaskDelete(NULL);
+        return;
+    }
+    struct sockaddr_in bind_addr;
+    memset(&bind_addr, 0, sizeof(bind_addr));
+    bind_addr.sin_family = AF_INET;
+    bind_addr.sin_port = htons(CONFIG_VISION_UDP_PORT);
+    bind_addr.sin_addr.s_addr = htonl(INADDR_ANY);
+    if (bind(sock, (struct sockaddr *)&bind_addr, sizeof(bind_addr)) < 0) {
+        ESP_LOGE(TAG, "vision UDP bind :%d failed", CONFIG_VISION_UDP_PORT);
+        close(sock);
+        vTaskDelete(NULL);
+        return;
+    }
+    struct timeval tv;
+    tv.tv_sec = 0;
+    tv.tv_usec = 100 * 1000;
+    setsockopt(sock, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+
+    int fwd_sock = -1;
+    struct sockaddr_in fwd_addr;
+    memset(&fwd_addr, 0, sizeof(fwd_addr));
+    bool fwd_active = false;
+#if CONFIG_VISION_FORWARD_ENABLED
+    if (CONFIG_VISION_FORWARD_HOST[0] != '\0') {
+        fwd_sock = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+        if (fwd_sock < 0) {
+            ESP_LOGE(TAG, "vision forward socket failed");
+        } else {
+            fwd_addr.sin_family = AF_INET;
+            fwd_addr.sin_port = htons(CONFIG_VISION_FORWARD_PORT);
+            fwd_addr.sin_addr.s_addr = inet_addr(CONFIG_VISION_FORWARD_HOST);
+            if (fwd_addr.sin_addr.s_addr == INADDR_NONE) {
+                ESP_LOGE(TAG, "invalid vision forward IPv4: %s", CONFIG_VISION_FORWARD_HOST);
+                close(fwd_sock);
+                fwd_sock = -1;
+            } else {
+                fwd_active = true;
+            }
+        }
+    } else {
+        ESP_LOGW(TAG, "vision forwarding enabled but VISION_FORWARD_HOST is empty");
+    }
+#endif
+
+    xSemaphoreTake(s_vision_lock, portMAX_DELAY);
+    s_vision.forward_active = fwd_active;
+    xSemaphoreGive(s_vision_lock);
+    ESP_LOGI(TAG, "vision UDP listening on :%d (vision_feedback v2, forward=%s)",
+             CONFIG_VISION_UDP_PORT, fwd_active ? "on" : "off");
+
+    char buf[1025];
+    while (1) {
+        struct sockaddr_in src;
+        socklen_t src_len = sizeof(src);
+        int n = recvfrom(sock, buf, sizeof(buf) - 1, 0, (struct sockaddr *)&src, &src_len);
+        if (n > 0) {
+            buf[n] = '\0';
+            handle_vision_datagram(buf, (size_t)n, fwd_sock, fwd_active ? &fwd_addr : NULL);
+        } else if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
+            ESP_LOGW(TAG, "vision recvfrom error: errno=%d", errno);
+            vTaskDelay(pdMS_TO_TICKS(100));
+        }
+    }
+}
+
+/* 给 /api/vision 用；调用方保证 buf 足够大。 */
+static void vision_status_json(char *buf, size_t buf_len)
+{
+    xSemaphoreTake(s_vision_lock, portMAX_DELAY);
+    int64_t age_ms = -1;
+    bool stale = false;
+    if (s_vision.have_packet) {
+        age_ms = (esp_timer_get_time() - s_vision.last_rx_us) / 1000;
+        stale = age_ms > CONFIG_VISION_STALE_MS;
+    }
+    snprintf(buf, buf_len,
+             "{\"ok\":true,\"mode\":\"%s\",\"udp_port\":%d,\"forward_active\":%s,"
+             "\"forward_host\":\"%s\",\"forward_port\":%d,\"stale_ms\":%d,"
+             "\"have_packet\":%s,\"stale\":%s,\"last_rx_age_ms\":%lld,\"last_seq\":%ld,"
+             "\"task_id\":\"%s\",\"session_id\":\"%s\",\"target_id\":\"%s\",\"observation_id\":\"%s\","
+             "\"dx\":%.4f,\"dy\":%.4f,\"Roll\":%.3f,\"Pitch\":%.3f,\"Yaw\":%.3f,"
+             "\"area_ratio\":%.4f,\"visible\":%s,\"identity_ok\":%s,\"confidence\":%.3f,"
+             "\"clipped\":%s,\"valid\":%s,\"pose_valid\":%s,\"age_ms\":%ld,"
+             "\"rx_packets\":%lu,\"valid_packets\":%lu,\"invalid_packets\":%lu,"
+             "\"forwarded_packets\":%lu,\"forward_failures\":%lu,\"last_error\":\"%s\"}",
+             s_vision.forward_active ? "receive_forward" : "receive_only",
+             CONFIG_VISION_UDP_PORT, s_vision.forward_active ? "true" : "false",
+             CONFIG_VISION_FORWARD_HOST, CONFIG_VISION_FORWARD_PORT, CONFIG_VISION_STALE_MS,
+             s_vision.have_packet ? "true" : "false", stale ? "true" : "false",
+             (long long)age_ms, (long)s_vision.last_seq,
+             s_vision.task_id, s_vision.session_id, s_vision.target_id, s_vision.observation_id,
+             s_vision.dx, s_vision.dy, s_vision.roll, s_vision.pitch, s_vision.yaw,
+             s_vision.area_ratio, s_vision.visible ? "true" : "false",
+             s_vision.identity_ok ? "true" : "false", s_vision.confidence,
+             s_vision.clipped ? "true" : "false", s_vision.valid ? "true" : "false",
+             s_vision.pose_valid ? "true" : "false", (long)s_vision.age_ms,
+             (unsigned long)s_vision.rx_packets, (unsigned long)s_vision.valid_packets,
+             (unsigned long)s_vision.invalid_packets, (unsigned long)s_vision.forwarded_packets,
+             (unsigned long)s_vision.forward_failures, s_vision.last_error);
+    xSemaphoreGive(s_vision_lock);
+}
+
 /* ---------------------------------------------------------------- Wi-Fi STA */
 
 static void wifi_event_handler(void *arg, esp_event_base_t base, int32_t event_id, void *event_data)
@@ -514,6 +782,13 @@ static esp_err_t servo_handler(httpd_req_t *req)
     return send_json(req, buf);
 }
 
+static esp_err_t vision_handler(httpd_req_t *req)
+{
+    char buf[1280];
+    vision_status_json(buf, sizeof(buf));
+    return send_json(req, buf);
+}
+
 static void start_http_server(void)
 {
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
@@ -531,6 +806,7 @@ static void start_http_server(void)
         {.uri = "/api/ping", .method = HTTP_GET, .handler = ping_handler, .user_ctx = NULL},
         {.uri = "/api/status", .method = HTTP_GET, .handler = status_handler, .user_ctx = NULL},
         {.uri = "/api/servo", .method = HTTP_GET, .handler = servo_handler, .user_ctx = NULL},
+        {.uri = "/api/vision", .method = HTTP_GET, .handler = vision_handler, .user_ctx = NULL},
     };
     for (size_t i = 0; i < sizeof(uris) / sizeof(uris[0]); i++) {
         httpd_register_uri_handler(s_httpd, &uris[i]);
@@ -583,11 +859,17 @@ void app_main(void)
     memset(&s_servo, 0, sizeof(s_servo));
     s_servo.holding = true;
     strcpy(s_servo.last_state, "BOOT");
+    s_vision_lock = xSemaphoreCreateMutex();
+    ESP_ERROR_CHECK(s_vision_lock == NULL ? ESP_ERR_NO_MEM : ESP_OK);
+    memset(&s_vision, 0, sizeof(s_vision));
 
     wifi_init_sta();
     start_http_server();
     xTaskCreate(heartbeat_task, "heartbeat", 4096, NULL, 5, NULL);
 #if CONFIG_SERVO_UDP_ENABLED
     xTaskCreate(servo_udp_task, "servo_udp", 4096, NULL, 6, NULL);
+#endif
+#if CONFIG_VISION_UDP_ENABLED
+    xTaskCreate(vision_udp_task, "vision_udp", 4096, NULL, 6, NULL);
 #endif
 }

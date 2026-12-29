@@ -1,7 +1,7 @@
 # ESP 心跳 + 跟拍接收固件（ESP-IDF）
 
 对象：计算端手机（Termux）+ 拍摄端手机（MiniCam）+ ESP32，三者在**同一个 2.4GHz 热点**里。
-本固件做“心跳 + 回执 + 被发现”，并已加 **UDP 9876 接收 `servo_delta`**（解析、目标角累加、限位、超时保持、`/api/servo` 查询）。
+本固件做“心跳 + 回执 + 被发现”，并已加 **UDP 9876 接收 `servo_delta`**（解析、目标角累加、限位、超时保持、`/api/servo` 查询）和 **UDP 9000 接收 `vision_feedback` v2**（可选原样转发、`/api/vision` 查询）。
 **我们这边只做通信层：不输出舵机 PWM，舵机驱动、机械限位、标定和运动控制由驱动同学接入。**
 
 ## 0. ESP-IDF 是什么
@@ -75,6 +75,11 @@ idf.py menuconfig
 | `Pan min/max angle (deg)` | 默认 `-30 / +30` |
 | `Tilt min/max angle (deg)` | 默认 `-15 / +15` |
 | `Max servo delta per packet (deg)` | 默认 `2`，单包限幅 |
+| `Enable UDP vision_feedback v2 receiver` | 默认 `y`；只收/转发，不驱动 |
+| `UDP vision_feedback port` | 默认 `9000` |
+| `Forward vision_feedback v2 ...` | 默认 `n`；打开后原样转发 |
+| `Vision forward target IPv4` / `UDP port` | 转发目标；默认空 / `9001`，启用时必须填 IP |
+| `Vision feedback stale threshold (ms)` | 默认 `1000`，`/api/vision` 的 `stale` 判据 |
 
 保存退出后编译：
 
@@ -110,6 +115,7 @@ HTTP（端口 `8080`）：
 | `GET /api/ping?seq=1` | `{"ok":true,"type":"pong","seq":1,"uptime_ms":12345,"free_heap":...,"rssi":-52}` |
 | `GET /api/status` | 设备名、IP、端口、SSID、运行时间、剩余堆、RSSI、IDF 版本 |
 | `GET /api/servo` | 跟拍接收状态：`mode=receive_only`、`holding`、`last_state`、`last_seq`、`last_rx_age_ms`、`target_deg`、`limits_deg`、计数和 `last_error` |
+| `GET /api/vision` | 视觉反馈 v2 接收/转发状态：`mode`、`forward_active`、`stale`、五个测量值、`valid/pose_valid`、计数 |
 
 UDP 广播（端口 `8766`，每 2 秒一条，`esp_link.py discover` 监听）：
 
@@ -155,6 +161,53 @@ curl -s http://10.220.165.244:8080/api/servo
 
 预期 `target_deg.pan` 增加约 `2.5°`、`last_state=TRACKING`、`holding=false`；停发超过 300 ms 后 `/api/servo` 里变 `holding=true`、`TIMEOUT_HOLD`。测试时舵机还没接，**不会真的动**。
 
+### UDP 9000 视觉反馈 v2 接收/转发（与 9876 并列的独立通信口）
+
+ESP 另外监听 `9000`，用于接收视觉分支的 `vision_feedback` v2（只接收/校验/可选转发，不驱动舵机、不把测量值换算成运动指令）：
+
+```json
+{"type":"vision_feedback","version":2,"task_id":"T001","session_id":"s1","target_id":"BOX01",
+ "seq":126,"observation_id":"s1-7","dx":0.03125,"dy":-0.041667,
+ "Roll":-0.7,"Pitch":4.6,"Yaw":2.0,"area_ratio":0.125,
+ "visible":true,"identity_ok":true,"confidence":0.93,"clipped":false,
+ "valid":true,"pose_valid":true,"age_ms":45}
+```
+
+- 只接受 `type=vision_feedback`、`version=2`、有 `seq` 的包；其他计入 `invalid_packets`；
+- 保存最新五项测量值、`valid/pose_valid`、`task_id/session_id/target_id/observation_id/age_ms`；
+- `GET /api/vision` 查看最新状态、`stale`（默认 1000 ms）、收包计数和转发计数；
+- 转发：`CONFIG_VISION_FORWARD_ENABLED=y` 后，每个合法 v2 包**原样**通过 UDP 发到 `CONFIG_VISION_FORWARD_HOST:CONFIG_VISION_FORWARD_PORT`；默认关闭（目标 IP 为空时打开会报错并保持不转发）；
+- 该口与 `9876 servo_delta` 独立：视觉 v2 是测量值/姿态，`servo_delta` 是控制增量；两套不要混用。
+
+视觉侧启动示例（在识别分支的 `detect.sh` 命令后加）：
+
+```sh
+bash ~/filming_robot_yolo/detect.sh <拍摄端IP> --port 8765 \
+  --esp32 <ESP-IP>:9000 --feedback-version 2
+```
+
+ESP 侧验证：
+
+```sh
+# 直接发一条 v2 测试包（用 Python，不依赖 curl）
+python - <<'PY'
+import json, socket, time
+ip = "10.220.165.244"
+pkt = {"type":"vision_feedback","version":2,"task_id":"T001","session_id":"s1","target_id":"BOX01",
+       "seq":1,"observation_id":"s1-1","dx":0.03,"dy":-0.04,"Roll":-0.7,"Pitch":4.6,"Yaw":2.0,
+       "area_ratio":0.125,"visible":True,"identity_ok":True,"confidence":0.93,"clipped":False,
+       "valid":True,"pose_valid":True,"age_ms":45}
+socket.socket(socket.AF_INET, socket.SOCK_DGRAM).sendto(json.dumps(pkt).encode(), (ip, 9000))
+print("sent")
+PY
+python - <<'PY'
+import urllib.request
+print(urllib.request.urlopen("http://10.220.165.244:8080/api/vision", timeout=3).read().decode())
+PY
+```
+
+转发目标如果不在这块 ESP 上，需要在 `menuconfig` 里打开 `Forward vision_feedback v2` 并填目标 IPv4/端口，然后重新编译烧录。
+
 ## 7. 在计算端手机上验证
 
 ```sh
@@ -198,5 +251,5 @@ ESP PING SUMMARY ok=True sent=5 received=5 lost=0 rtt_avg_ms=25.2
 ## 9. 本固件的验证范围
 
 - **心跳版**已在 ESP-IDF v6.1.1 下对 ESP32（经典）目标编译通过（纯英文工程路径），并已烧录到实物、连上计算端热点；2026-12-25 确认 Termux `esp_link.py` 已连通（串口曾显示 Got IP `10.220.165.244`）。建议把 `ping/status` 输出留档到 `esp-runs/`。
-- **UDP 9876 接收版**（只接收/解析/限位/超时保持，无 PWM）已于 2026-12-26 在纯英文路径 `C:\esp\esp_heartbeat` 编译通过，产物 `build\esp_heartbeat.bin`（832,656 字节）；**还没烧到实物验证**，需要你重新 `idf.py -p COMx flash monitor` 后按上面发包测试。
-- 还没接任何舵机/电机，也没有 PWM 输出；**驱动同学负责 PWM/舵机执行/限位/标定**。我们交付的通信接口是：UDP 9876 收 `servo_delta`、`/api/servo` 查询接收状态，以及 Termux 侧的发包测试方法。若驱动同学使用自己的板子/固件，只需按这份协议接收；若接手本工程，可把接收状态接到他们的驱动层。
+- **UDP 9876 + UDP 9000 版本**（接收 `servo_delta` / `vision_feedback` v2；可选原样转发 v2；无 PWM）已于 2026-12-26 在纯英文路径 `C:\esp\esp_heartbeat` 编译通过，产物 `build\esp_heartbeat.bin`（836,336 字节）；**还没烧到实物验证**，需要你重新 `idf.py -p COMx flash monitor` 后按上面发包测试。
+- 还没接任何舵机/电机，也没有 PWM 输出；**驱动同学负责 PWM/舵机执行/限位/标定**。我们交付的通信接口是：UDP 9876 收 `servo_delta`、UDP 9000 收 `vision_feedback` v2（`/api/vision` 查询，可原样 UDP 转发）、以及 `/api/servo` 状态查询。若驱动同学使用自己的板子/固件，只需按这两份协议接收。
