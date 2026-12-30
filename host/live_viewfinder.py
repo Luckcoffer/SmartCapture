@@ -193,6 +193,7 @@ class PhoneCameraStream:
         self.stop_event = threading.Event()
         self.frame_lock = threading.Lock()
         self.latest_frame: Optional[np.ndarray] = None
+        self.decode_ms = 0
         self.latest_seq = 0
         self.record_queue: Optional[queue.Queue] = None
         self.error: Optional[str] = None
@@ -273,6 +274,7 @@ class PhoneCameraStream:
                         bgr = frame.to_ndarray(format="bgr24")
                         with self.frame_lock:
                             self.latest_frame = bgr
+                            self.decode_ms = time.monotonic_ns() // 1_000_000
                             self.latest_seq += 1
                             rq = self.record_queue
                         if rq is not None:
@@ -289,6 +291,11 @@ class PhoneCameraStream:
             if self.latest_frame is None:
                 return 0, None
             return self.latest_seq, self.latest_frame.copy()
+
+    def get_timed(self):
+        # Each decoded array is replaced, never mutated in the capture loop.
+        with self.frame_lock:
+            return self.latest_seq, self.decode_ms, self.latest_frame
 
     def set_record_queue(self, q: Optional[queue.Queue]) -> None:
         with self.frame_lock:
@@ -322,9 +329,9 @@ def main() -> int:
     p.add_argument("--task-id", required=True, help="Task ID, e.g. box02")
     p.add_argument(
         "--face",
-        choices=["front", "side", "both"],
+        choices=["front", "side", "both", "front-top"],
         default="both",
-        help="'both' records front first, then side in one session",
+        help="'both' records front then side. 'front-top' uses two manual references and timed holds",
     )
     p.add_argument("--serial", default="", help="ADB serial")
     p.add_argument("--camera-id", type=int, default=0)
@@ -332,7 +339,14 @@ def main() -> int:
     p.add_argument("--auto-produce", action="store_true", help="Auto-run Snapdragon 888 produce + QA after recording both")
     p.add_argument("--smoke-test", action="store_true", help="Headless 3s smoke test to verify stream + clean MP4 encoding")
     p.add_argument("--yolo", action="store_true")
+    p.add_argument("--top-seconds", type=int, default=5, help="Top hold duration for front-top mode")
+    p.add_argument("--pose-config", help="Camera calibration JSON for front-top mode")
     args = p.parse_args()
+    if args.face == "front-top":
+        if args.auto_produce or args.smoke_test or args.yolo:
+            p.error("front-top uses manual references and separate clips. Omit --auto-produce, --smoke-test and --yolo")
+        if args.top_seconds <= 0:
+            p.error("--top-seconds must be positive")
     tracker_class = LiveBoxTracker
     if args.yolo:
         from edge.yolo_vit import YoloVit
@@ -373,6 +387,12 @@ def main() -> int:
 
         h, w = frame.shape[:2]
         print(f"[Viewfinder] Live camera ready: {w}x{h}")
+
+        if args.face == "front-top":
+            from host.front_top_capture import run
+            folder = task_dir / f"front_top_{time.time_ns()}"
+            folder.mkdir()
+            return run(stream, folder, args)
 
         if args.smoke_test:
             tracker = tracker_class()

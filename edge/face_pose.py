@@ -346,6 +346,39 @@ class FacePose:
         return result
 
 
+def estimate_tilt(img, box):
+    """Clockwise deviation from the nearest image axis, modulo 90 degrees."""
+    x,y,w,h=box
+    if min(w,h)<32:
+        return None
+    pad=min(w,h)//16
+    roi=img[max(0,y-pad):y+h+pad,max(0,x-pad):x+w+pad]
+    gray=cv2.cvtColor(roi,cv2.COLOR_BGR2GRAY)
+    if max(gray.shape)>360:
+        scale=360/max(gray.shape)
+        gray=cv2.resize(gray,None,fx=scale,fy=scale)
+    lines=cv2.createLineSegmentDetector().detect(gray)[0]
+    if lines is None:
+        return None
+    lines=lines.reshape(-1,4)
+    dx,dy=(lines[:,2:]-lines[:,:2]).T
+    length=np.hypot(dx,dy)
+    keep=length>max(14,.22*min(gray.shape))
+    if keep.sum()<3:
+        return None
+    angles=np.degrees(np.arctan2(dy[keep],dx[keep]))
+    weights=length[keep]
+    # Perpendicular carton edges vote for the same orientation.
+    mean=np.sum(weights*np.exp(4j*np.radians(angles)))
+    centre=np.degrees(np.angle(mean))/4
+    residual=(angles-centre+45)%90-45
+    good=np.abs(residual)<6
+    if good.sum()<3 or weights[good].sum()<.55*weights.sum():
+        return None
+    angle=centre+np.average(residual[good],weights=weights[good])
+    return round(float((angle+45)%90-45),1)
+
+
 def draw_face(img, d):
     if d["face_corners_px"] is None:
         return
