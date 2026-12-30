@@ -3,6 +3,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- 录像带声音（默认开）：不给就录无声视频，不影响录像本身 -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Android 17 (API 37) 起：接受控制端的局域网 TCP 连接也需要该权限，属于「附近的设备」权限组 -->
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
@@ -25,6 +27,9 @@
         android:maxSdkVersion="28" />
     <uses-feature
         android:name="android.hardware.camera.any"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.microphone"
         android:required="false" />
 
     <application

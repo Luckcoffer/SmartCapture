@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         private const val TAG = "MiniCam"
-        private const val APP_VERSION = "0.6.0"
+        private const val APP_VERSION = "0.7.1"
         private const val IFACE_VERSION = "1.0"
         private const val RECEIPT_SCHEMA = "recorder-receipt/1.0"
         private const val DEFAULT_PORT = 8765
@@ -335,10 +335,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** 一次性把还缺的权限都申请掉（相机、Android 17 局域网、Android 8/9 存储）；点状态栏也可重新触发 */
+    /** 一次性把还缺的权限都申请掉（相机、麦克风、Android 17 局域网、Android 8/9 存储）；点状态栏也可重新触发 */
     private fun requestRuntimePermissions() {
         val need = ArrayList<String>()
         if (!hasCameraPermission()) need.add(Manifest.permission.CAMERA)
+        if (!hasAudioPermission()) need.add(Manifest.permission.RECORD_AUDIO)
         if (!hasLocalNetPerm()) need.add(LOCAL_NET)
         if (Build.VERSION.SDK_INT < 29 && !hasStorePerm()) need.add(Manifest.permission.WRITE_EXTERNAL_STORAGE)
         if (need.isEmpty()) {
@@ -369,11 +370,18 @@ class MainActivity : ComponentActivity() {
         }
         if (requestCode != REQ_PERMS) return
         val camOk = hasCameraPermission()
+        val audioOk = hasAudioPermission()
         val localOk = hasLocalNetPerm()
         val storeOk = hasStorePerm()
         logEvent("PERMISSION_RESULT", detail = JSONObject()
-            .put("camera", camOk).put("local_network", localOk).put("storage", storeOk))
-        if (camOk) bindCamera()
+            .put("camera", camOk).put("audio", audioOk).put("local_network", localOk).put("storage", storeOk))
+        val st = synchronized(lock) { state }
+        val busy = st == "STARTING" || st == "RECORDING" || st == "FINALIZING"
+        // 相机未绑时才绑：只补授麦克风权限时不要重绑相机，免得把正在进行的录制打断
+        if (camOk && !busy && (recorder == null || videoCapture == null)) bindCamera()
+        if (camOk && !audioOk) {
+            toastUi("没有麦克风权限：录的视频会没有声音，点左上角胶囊可重新授权")
+        }
         refreshUi()
     }
 
@@ -433,6 +441,13 @@ class MainActivity : ComponentActivity() {
 
     private fun hasCameraPermission(): Boolean =
         ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+
+    /** 麦克风权限：有就录声音（默认开），没有就录无声视频，不拦录制 */
+    private fun hasAudioPermission(): Boolean = try {
+        ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    } catch (e: Exception) {
+        false
+    }
 
     private fun currentSpec(): PreviewSpec =
         PREVIEW_SPECS.firstOrNull { it.level == previewLevel } ?: PREVIEW_SPECS[1]
@@ -1189,7 +1204,9 @@ class MainActivity : ComponentActivity() {
             .put("preview_target", previewTarget)
             .put("preview_quality", previewJpegQuality)
             .put("preview_rotation", previewTotalRotation()))
-        o.put("permission", JSONObject().put("camera", hasCameraPermission()).put("audio", "not_requested"))
+        o.put("permission", JSONObject()
+            .put("camera", hasCameraPermission())
+            .put("audio", if (hasAudioPermission()) "granted" else "denied"))
         o.put("photo", JSONObject()
             .put("supported", photoSupported)
             .put("ready", imageCapture != null)
@@ -1461,12 +1478,30 @@ class MainActivity : ComponentActivity() {
             } catch (_: Exception) {
             }
 
+            // 默认录声音：有麦克风权限就给录制带上音轨；没权限（用户拒绝过）就录无声视频，不拦录制
+            val audioPerm = hasAudioPermission()
+            var audioOn = false
             try {
                 val outputOptions = FileOutputOptions.Builder(clipFile).build()
-                val pending = rec.prepareRecording(applicationContext, outputOptions)
+                var pending = rec.prepareRecording(applicationContext, outputOptions)
+                if (audioPerm) {
+                    try {
+                        pending = pending.withAudioEnabled()
+                        audioOn = true
+                    } catch (e: Exception) {
+                        Log.w(TAG, "withAudioEnabled", e)
+                        LocalLog.append(this, "event", "麦克风不可用，本次录无声视频：${e.message ?: e.toString()}", taskId, segmentId)
+                    }
+                } else {
+                    LocalLog.append(this, "event", "没有麦克风权限，本次录无声视频", taskId, segmentId)
+                    runOnUiThread { toastUi("没有麦克风权限，这段视频没有声音") }
+                }
+                logEvent("START_AUDIO", requestId, taskId, segmentId, JSONObject()
+                    .put("enabled", audioOn).put("permission", audioPerm))
+                val p = pending
                 runOnUiThread {
                     try {
-                        recording = pending.start(ContextCompat.getMainExecutor(this)) { event ->
+                        recording = p.start(ContextCompat.getMainExecutor(this)) { event ->
                             onRecordEvent(event)
                         }
                     } catch (e: Exception) {
@@ -1482,7 +1517,7 @@ class MainActivity : ComponentActivity() {
             val gotStart = latch.await(4, TimeUnit.SECONDS)
             val curState = synchronized(lock) { state }
             if (gotStart && curState == "RECORDING") {
-                val resp = startReceipt(requestId, taskId, segmentId, maxDurationMs, precondition, recvEpoch, recvMono)
+                val resp = startReceipt(requestId, taskId, segmentId, maxDurationMs, precondition, recvEpoch, recvMono, audioOn)
                 remember(requestId, resp)
                 logEvent("RESP_SENT", requestId, taskId, segmentId, JSONObject().put("type", "start").put("state", "RECORDING"))
                 return StartOutcome(200, resp)
@@ -2221,7 +2256,7 @@ class MainActivity : ComponentActivity() {
 
     private fun startReceipt(
         requestId: String, taskId: String, segmentId: String, maxDurationMs: Long,
-        precondition: JSONObject?, recvEpoch: Long, recvMono: Long
+        precondition: JSONObject?, recvEpoch: Long, recvMono: Long, audioOn: Boolean = false
     ): JSONObject {
         val stEpoch: Long
         val stMono: Long
@@ -2245,6 +2280,7 @@ class MainActivity : ComponentActivity() {
         o.put("start_to_recording_ms", if (stMono > 0) stMono - recvMono else -1L)
         o.put("max_duration_ms", maxDurationMs)
         o.put("auto_stopped", false)
+        o.put("audio", audioOn)
         o.put("precondition", precondition ?: JSONObject.NULL)
         o.put("file", JSONObject().put("name", "$segmentId.mp4").put("dir", "clips/$taskId"))
         o.put("app", JSONObject().put("version", APP_VERSION).put("interface_version", IFACE_VERSION))
