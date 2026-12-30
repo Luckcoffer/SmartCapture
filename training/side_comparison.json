@@ -1,0 +1,46 @@
+{
+  "edge/models/carton.onnx": {
+    "val": [
+      52,
+      60
+    ],
+    "test": [
+      49,
+      60
+    ],
+    "evaluation": {
+      "good": 17,
+      "total": 18,
+      "false_positives": 1,
+      "negatives": 15
+    },
+    "blind": {
+      "good": 9,
+      "total": 10,
+      "false_positives": 0,
+      "negatives": 5
+    }
+  },
+  "training/side_candidate.onnx": {
+    "val": [
+      60,
+      60
+    ],
+    "test": [
+      60,
+      60
+    ],
+    "evaluation": {
+      "good": 16,
+      "total": 18,
+      "false_positives": 1,
+      "negatives": 15
+    },
+    "blind": {
+      "good": 9,
+      "total": 10,
+      "false_positives": 0,
+      "negatives": 5
+    }
+  }
+}

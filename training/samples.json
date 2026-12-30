@@ -1,0 +1,312 @@
+[
+  {
+    "product": "Alpro-Blueberry-Soyghurt",
+    "split": "val",
+    "xyxy_145": [
+      33,
+      6,
+      118,
+      142
+    ]
+  },
+  {
+    "product": "Alpro-Fresh-Soy-Milk",
+    "split": "train",
+    "xyxy_145": [
+      7,
+      6,
+      85,
+      133
+    ]
+  },
+  {
+    "product": "Alpro-Shelf-Soy-Milk",
+    "split": "test",
+    "xyxy_145": [
+      21,
+      0,
+      92,
+      141
+    ]
+  },
+  {
+    "product": "Alpro-Vanilla-Soyghurt",
+    "split": "train",
+    "xyxy_145": [
+      46,
+      6,
+      104,
+      130
+    ]
+  },
+  {
+    "product": "Arla-Ecological-Medium-Fat-Milk",
+    "split": "train",
+    "xyxy_145": [
+      50,
+      5,
+      143,
+      135
+    ]
+  },
+  {
+    "product": "Arla-Ecological-Sour-Cream",
+    "split": "train",
+    "xyxy_145": [
+      49,
+      33,
+      106,
+      122
+    ]
+  },
+  {
+    "product": "Arla-Lactose-Medium-Fat-Milk",
+    "split": "train",
+    "xyxy_145": [
+      41,
+      12,
+      96,
+      143
+    ]
+  },
+  {
+    "product": "Arla-Medium-Fat-Milk",
+    "split": "test",
+    "xyxy_145": [
+      68,
+      24,
+      129,
+      145
+    ]
+  },
+  {
+    "product": "Arla-Mild-Vanilla-Yoghurt",
+    "split": "train",
+    "xyxy_145": [
+      37,
+      2,
+      111,
+      119
+    ]
+  },
+  {
+    "product": "Arla-Natural-Mild-Low-Fat-Yoghurt",
+    "split": "train",
+    "xyxy_145": [
+      25,
+      18,
+      109,
+      124
+    ]
+  },
+  {
+    "product": "Arla-Natural-Yoghurt",
+    "split": "train",
+    "xyxy_145": [
+      35,
+      0,
+      117,
+      135
+    ]
+  },
+  {
+    "product": "Arla-Sour-Cream",
+    "split": "train",
+    "xyxy_145": [
+      40,
+      40,
+      110,
+      116
+    ]
+  },
+  {
+    "product": "Arla-Sour-Milk",
+    "split": "train",
+    "xyxy_145": [
+      56,
+      16,
+      128,
+      139
+    ]
+  },
+  {
+    "product": "Arla-Standard-Milk",
+    "split": "val",
+    "xyxy_145": [
+      4,
+      14,
+      122,
+      145
+    ]
+  },
+  {
+    "product": "Bravo-Apple-Juice",
+    "split": "train",
+    "xyxy_145": [
+      0,
+      6,
+      90,
+      145
+    ]
+  },
+  {
+    "product": "Bravo-Orange-Juice",
+    "split": "test",
+    "xyxy_145": [
+      44,
+      42,
+      107,
+      120
+    ]
+  },
+  {
+    "product": "Garant-Ecological-Medium-Fat-Milk",
+    "split": "train",
+    "xyxy_145": [
+      18,
+      8,
+      101,
+      134
+    ]
+  },
+  {
+    "product": "Garant-Ecological-Standard-Milk",
+    "split": "train",
+    "xyxy_145": [
+      34,
+      15,
+      87,
+      137
+    ]
+  },
+  {
+    "product": "God-Morgon-Apple-Juice",
+    "split": "val",
+    "xyxy_145": [
+      0,
+      12,
+      101,
+      145
+    ]
+  },
+  {
+    "product": "God-Morgon-Orange-Juice",
+    "split": "train",
+    "xyxy_145": [
+      19,
+      9,
+      91,
+      144
+    ]
+  },
+  {
+    "product": "God-Morgon-Orange-Red-Grapefruit-Juice",
+    "split": "train",
+    "xyxy_145": [
+      33,
+      42,
+      83,
+      126
+    ]
+  },
+  {
+    "product": "God-Morgon-Red-Grapefruit-Juice",
+    "split": "train",
+    "xyxy_145": [
+      24,
+      0,
+      88,
+      145
+    ]
+  },
+  {
+    "product": "Oatly-Natural-Oatghurt",
+    "split": "val",
+    "xyxy_145": [
+      69,
+      10,
+      131,
+      143
+    ]
+  },
+  {
+    "product": "Oatly-Oat-Milk",
+    "split": "test",
+    "xyxy_145": [
+      10,
+      0,
+      96,
+      145
+    ]
+  },
+  {
+    "product": "Tropicana-Apple-Juice",
+    "split": "train",
+    "xyxy_145": [
+      21,
+      0,
+      75,
+      145
+    ]
+  },
+  {
+    "product": "Tropicana-Golden-Grapefruit",
+    "split": "train",
+    "xyxy_145": [
+      14,
+      16,
+      105,
+      145
+    ]
+  },
+  {
+    "product": "Tropicana-Juice-Smooth",
+    "split": "train",
+    "xyxy_145": [
+      20,
+      10,
+      79,
+      145
+    ]
+  },
+  {
+    "product": "Tropicana-Mandarin-Morning",
+    "split": "val",
+    "xyxy_145": [
+      20,
+      20,
+      111,
+      145
+    ]
+  },
+  {
+    "product": "Valio-Vanilla-Yoghurt",
+    "split": "train",
+    "xyxy_145": [
+      7,
+      13,
+      65,
+      144
+    ]
+  },
+  {
+    "product": "Yoggi-Strawberry-Yoghurt",
+    "split": "test",
+    "xyxy_145": [
+      8,
+      12,
+      125,
+      145
+    ]
+  },
+  {
+    "product": "Yoggi-Vanilla-Yoghurt",
+    "split": "train",
+    "xyxy_145": [
+      28,
+      17,
+      120,
+      143
+    ]
+  }
+]

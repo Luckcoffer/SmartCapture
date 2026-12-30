@@ -1,0 +1,11 @@
+{
+  "minicam_host": "10.220.165.26",
+  "minicam_port": 8765,
+  "minicam_password": "",
+  "minicam_timeout": 5.0,
+  "esp_host": "10.220.165.209",
+  "esp_port": 8080,
+  "esp_udp_discover_port": 8766,
+  "esp_udp_servo_port": 9876,
+  "esp_udp_vision_port": 9000
+}

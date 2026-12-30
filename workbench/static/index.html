@@ -1,0 +1,757 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>双机通信机械臂 · 视觉工作台</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-dot"></span>
+      <h1>双机通信机械臂 · 视觉工作台</h1>
+    </div>
+    <div class="status-pills">
+      <span id="pill-minicam" class="pill pill-muted">MiniCam: 未检测</span>
+      <span id="pill-state" class="pill pill-muted">状态: -</span>
+      <span id="pill-auth" class="pill pill-muted">会话: 无令牌</span>
+      <span id="pill-esp" class="pill pill-muted">ESP32: 未设置</span>
+      <span id="pill-tracking" class="pill pill-ok">跟踪: 开启</span>
+    </div>
+    <div class="topbar-actions">
+      <a id="link-k40-web" class="btn btn-ghost btn-sm" href="http://127.0.0.1:8091/" target="_blank" rel="noopener noreferrer" title="打开 K40 Pro 实时检测叠加网页">🔗 K40 视觉页</a>
+      <button id="btn-diag-check" class="btn btn-secondary btn-sm" title="并发查询 MiniCam / ESP32 / 预览流全部链路状态">🔍 状态查询</button>
+      <button id="btn-diag-reconnect" class="btn btn-primary btn-sm" title="重建会话、检验预览帧、自动 UDP 发现并重连 ESP32">🔄 重连自查</button>
+      <button id="btn-mock-toggle" class="btn btn-ghost btn-sm" title="在本机启动模拟拍摄端，无手机也能测试全部按钮">启动 Mock 联调</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- 左栏：实时监视器 + 核心一键识别录拍导出（置顶优先！）+ 拍摄端录制 + 日志/历史成品（彻底填满左下角） -->
+    <section class="col-main">
+      <!-- 1. 实时预览监视器 -->
+      <div class="card viewport-card">
+        <div class="card-head">
+          <div class="card-title">
+            <span>实时视觉监视器</span>
+            <span id="live-badge" class="badge badge-muted">已停止</span>
+            <span id="det-badge" class="badge badge-muted">识别框: 连接中</span>
+          </div>
+          <div class="hud-meta" id="hud-meta">seq - · 0 fps · 帧龄 - ms</div>
+        </div>
+
+        <div class="viewport-wrap" id="viewport-wrap">
+          <img id="live-img" alt="实时预览" class="hidden">
+          <svg id="det-overlay" class="det-overlay hidden" xmlns="http://www.w3.org/2000/svg"></svg>
+          <div id="viewport-placeholder" class="viewport-placeholder">
+            <div class="placeholder-icon">◎</div>
+            <div class="placeholder-text">点击下方「开启实时预览」或「启动 Mock 联调」查看拍摄端画面</div>
+          </div>
+          <div id="rec-indicator" class="rec-indicator hidden">● REC</div>
+          <div id="box60-overlay" class="box60-overlay">
+            <div class="box60-rect">
+              <span class="box60-label">60% 构图区 (in_box60)</span>
+            </div>
+            <div class="crosshair-h"></div>
+            <div class="crosshair-v"></div>
+          </div>
+        </div>
+
+        <div class="viewport-toolbar">
+          <div class="btn-group">
+            <button id="btn-live-toggle" class="btn btn-primary">▶ 开启实时预览</button>
+            <button id="btn-snap" class="btn btn-secondary">📸 抓拍单帧</button>
+            <button id="btn-roi-draw" class="btn btn-secondary" title="开启后在画面拖拽框选物体，同时识别正面/顶面/侧面几何中心与换面趋势（有效5秒，运动即消失）">✏️ 框选三面识别</button>
+            <button id="btn-roi-recognize" class="btn btn-secondary btn-sm hidden" title="重新用模型识别当前框选区域内的正面/顶面/侧面与所有物体">🔍 重新识别</button>
+            <button id="btn-roi-clear" class="btn btn-ghost btn-sm hidden" title="清除人为框选，恢复全局自动识别">✕ 取消框选</button>
+          </div>
+          <div class="toolbar-right">
+            <label class="inline-field">
+              <span>旋转</span>
+              <select id="sel-rotation">
+                <option value="auto" selected>自动</option>
+                <option value="0">0°</option>
+                <option value="90">90°</option>
+                <option value="180">180°</option>
+                <option value="270">270°</option>
+              </select>
+            </label>
+            <label class="toggle-check" title="在画面上实时叠加三面识别框、三面几何中心追踪点及面间移动趋势箭头">
+              <input type="checkbox" id="chk-det-box" checked>
+              <span>三面框+趋势</span>
+            </label>
+            <label class="toggle-check">
+              <input type="checkbox" id="chk-box60" checked>
+              <span>60% 构图框</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 三面几何中心追踪点 & 面间移动趋势参考条 -->
+        <div class="face-trend-bar" id="face-trend-bar">
+          <div class="ft-centers">
+            <span class="ft-chip ft-front" id="ft-front">⊕ 正面中心: --</span>
+            <span class="ft-chip ft-side" id="ft-side">⊕ 侧面中心: --</span>
+            <span class="ft-chip ft-top" id="ft-top">⊕ 顶面中心: --</span>
+          </div>
+          <div class="ft-summary" id="ft-summary">换面趋势参考：识别到长方体后自动计算「正面→侧面 / 正面→顶面 / 侧面→顶面」中心移动向量</div>
+        </div>
+
+        <!-- 手动框选识别（支持正面+顶面+侧面）与标记物体库面板 -->
+        <div class="roi-panel" id="roi-panel">
+          <div class="roi-panel-top">
+            <div class="roi-verdict-wrap">
+              <span id="roi-mode-badge" class="badge badge-muted">全局自动</span>
+              <strong id="roi-verdict-text" class="roi-verdict-text">点「✏️ 框选三面识别」在画面拖出选框，可同时框选识别正面、顶面与侧面（有效5秒，运动即消失）</strong>
+            </div>
+            <label class="inline-field" title="选择手动框选后优先锁定的面或目标策略">
+              <span>框选目标</span>
+              <select id="sel-roi-follow-mode" class="roi-mode-select">
+                <option value="all_faces" selected>三面全识别(正面+顶/侧面)</option>
+                <option value="front_face">框选正面(锁定正面中心)</option>
+                <option value="top_face">框选顶面/侧面(锁定顶面优先)</option>
+                <option value="side_face">框选侧面/顶面(锁定侧面优先)</option>
+                <option value="object">锁定框内主物体</option>
+                <option value="space">跟随整个框选空间</option>
+                <option value="marked_only">仅含已标记物跟随</option>
+              </select>
+            </label>
+          </div>
+          <div id="roi-inspect-box" class="roi-inspect-box hidden">
+            <div class="roi-crop-wrap">
+              <img id="img-roi-crop" class="roi-crop-img" alt="框内模型识别放大图" title="点击查看大图">
+              <span id="roi-crop-meta" class="roi-crop-meta">框内三面标注</span>
+            </div>
+            <div id="roi-dets-list" class="roi-dets-list"></div>
+          </div>
+          <div class="roi-mark-row">
+            <input id="inp-mark-name" type="text" placeholder="物体名称（如：蓝色药盒 / 目标物A）">
+            <button id="btn-mark-current" class="btn btn-primary btn-sm" title="将框内模型识别出的主物体标记入库">🏷️ 标记框内物体</button>
+            <button id="btn-mark-clear" class="btn btn-ghost btn-sm" title="清空所有已标记物体">清空库</button>
+          </div>
+          <div id="marked-objects-list" class="marked-objects-list"></div>
+        </div>
+      </div>
+
+      <!-- 2. 核心功能置顶：一键识别开始录制文件（正面稳5秒→小米9惯量柔顺换面→侧面居中自动停拍导流+存相册） -->
+      <div class="card hero-shoot-card">
+        <div class="card-head">
+          <div class="card-title">
+            <span>🚀 一键识别开始录制与自动导出中心</span>
+            <span id="fs-status-badge" class="badge badge-muted">正面基准</span>
+          </div>
+          <div class="btn-group">
+            <label class="inline-field" title="正面识别居中后至少先稳定此时长（默认5秒）才开始移动到侧面">
+              <span>正面稳拍</span>
+              <select id="sel-fs-sec" class="compact-select">
+                <option value="5" selected>5秒 (稳定门槛)</option>
+                <option value="6">6秒</option>
+                <option value="8">8秒</option>
+              </select>
+            </label>
+            <button id="btn-switch-stop" class="btn btn-danger btn-sm">⏹ 停止流程</button>
+          </div>
+        </div>
+
+        <!-- 核心一键主行动按钮区：打开页面首屏直达，无需向下滚动！ -->
+        <div class="hero-cta-row">
+          <button id="btn-fs-auto" class="btn btn-success btn-lg hero-cta-btn" title="正面识别居中稳拍5秒→自动启动录制→小米9惯量柔顺圆弧转侧面（丢框自动沿历史轨迹回溯）→侧面居中自动停拍导出并存手机相册">
+            🎬 点击一键识别并开始录制导出（正→侧自动居中）
+          </button>
+        </div>
+
+        <div class="faceswitch-row-4">
+          <select id="sel-fs-mode" title="换面策略">
+            <option value="orbit">相对当前正面绕拍</option>
+            <option value="calibrated">已标定正/侧面机位</option>
+          </select>
+          <select id="sel-fs-dir" title="绕到物体哪一侧">
+            <option value="right" selected>绕右侧面</option>
+            <option value="left">绕左侧面</option>
+          </select>
+          <button id="btn-switch-front" class="btn btn-primary btn-sm" title="第一步：对准正面（允许±18%~22%合理误差）并稳满5秒后自动转顶/侧面录流导出">🎯 正面识别(稳5秒)</button>
+          <button id="btn-switch-side" class="btn btn-secondary btn-sm" title="小米9惯量柔顺绕到顶/侧面（中途丢框防前冲自动沿历史轨迹回溯），进入±16%中心容差自动停拍">🔄 顶/侧面识别</button>
+        </div>
+
+        <div class="faceswitch-opts-row">
+          <label class="toggle-check" title="勾选后：点击「正面识别」在正面居中稳满5秒后自动录流并转侧面拍摄导出">
+            <input type="checkbox" id="chk-front-auto-side" checked>
+            <span>正面稳拍5秒后自动录流并转侧面</span>
+          </label>
+          <label class="toggle-check" title="不勾选=拍完停在已居中侧面；勾选=拍完自动退回正面">
+            <input type="checkbox" id="chk-fs-return-front">
+            <span>拍完自动回正面</span>
+          </label>
+        </div>
+
+        <div id="fs-rec-banner" class="fs-rec-banner hidden">● 正在自动记录视频流…</div>
+        <div class="telemetry-mini" id="fs-status-text">
+          就绪：点击上方绿色大按钮即可「正面识别稳5秒 → 实时录流 → 小米9防晃圆弧转侧面（丢框沿历史轨迹回溯）→ 侧面居中自动停拍导出并同步手机相册与本地文件夹」。
+        </div>
+
+        <!-- 本地默认保存文件夹选择（每次拍完自动存手机相册 + 自动存此本地目录，绝不覆盖旧视频） -->
+        <div class="save-dir-bar">
+          <span class="save-dir-lbl" title="每次录制/导流完成后，除默认自动复制到手机相册外，还会带唯一时间戳自动保存到此本地文件夹">💾 本地保存目录:</span>
+          <input id="inp-local-save-dir" type="text" placeholder="如 C:\Users\...\Videos\SmartCapture">
+          <button id="btn-pick-save-dir" class="btn btn-secondary btn-sm" title="弹出 Windows 系统文件夹选择框">📂 选择文件夹</button>
+          <button id="btn-save-dir-apply" class="btn btn-ghost btn-sm" title="应用手动输入的本地目录">应用</button>
+          <button id="btn-open-save-dir" class="btn btn-ghost btn-sm" title="在文件资源管理器中打开此文件夹">🗂 打开</button>
+        </div>
+
+        <!-- 网页端自动加载的视频流成品播放器 + 累计历史录制视频条（永不覆盖旧记录！） -->
+        <div id="fs-video-box" class="fs-video-box">
+          <div class="fs-video-head">
+            <span id="fs-video-title" class="fs-video-title">🎬 成片视频流播放器（累计记录不覆盖）</span>
+            <div class="btn-group">
+              <button id="btn-fs-video-album" class="btn btn-secondary btn-sm" title="立即将当前视频复制到手机相册 (/sdcard/DCIM/SmartCapture/)">📱 存手机相册</button>
+              <a id="btn-fs-video-dl" class="btn btn-primary btn-sm" href="#" download>⬇ 下载 MP4</a>
+              <button id="btn-fs-video-big" class="btn btn-secondary btn-sm">⛶ 放大播放</button>
+            </div>
+          </div>
+          <video id="fs-video-player" class="fs-video-player hidden" controls playsinline preload="metadata"></video>
+          <div id="fs-video-meta" class="fs-video-meta">尚未选中视频，录制完成后自动加载并永久保留在下方累计记录中。</div>
+          <div class="fs-history-head">
+            <span>📚 已录制视频累计记录（点击即播，新录不会删旧）</span>
+            <span id="fs-video-count" class="badge badge-muted">0 条</span>
+          </div>
+          <div id="fs-video-history" class="fs-video-history"></div>
+        </div>
+
+        <!-- 折叠收纳正/侧面标定与绕拍精调，首屏更清爽 -->
+        <details class="side-tune-details">
+          <summary>🎛️ 正/侧面机位标定与绕拍精调参数（点击展开设置）</summary>
+          <div class="cal-vp-grid" style="margin-top:7px;">
+            <div class="cal-vp-item">
+              <div class="cal-vp-info">
+                <strong>正面机位</strong>
+                <span id="cal-front-txt" class="cal-vp-deg">未标定（自动用出发前当前位）</span>
+              </div>
+              <button id="btn-cal-front" class="btn btn-secondary btn-sm" title="把当前机械臂真实 5 轴位姿保存为正面机位">📌 设当前为正面</button>
+            </div>
+            <div class="cal-vp-item">
+              <div class="cal-vp-info">
+                <strong>侧面机位</strong>
+                <span id="cal-side-txt" class="cal-vp-deg">未标定（将按下方绕拍参数运行）</span>
+              </div>
+              <div class="btn-group">
+                <button id="btn-cal-side" class="btn btn-primary btn-sm" title="把当前调好的侧面 5 轴位姿永久保存为侧面机位">📌 设当前为侧面</button>
+                <button id="btn-cal-side-clear" class="btn btn-ghost btn-sm" title="清除自定义侧面机位，改回相对绕拍">清</button>
+              </div>
+            </div>
+          </div>
+          <div class="side-tune-grid">
+            <label class="field">
+              <span>0号 底座绕角 (°)</span>
+              <input id="inp-orb-yaw" type="number" step="0.5" min="0" max="90" value="28">
+            </label>
+            <label class="field">
+              <span>1号 大臂前伸 (°)</span>
+              <input id="inp-orb-sh" type="number" step="0.5" min="-80" max="80" value="-22">
+            </label>
+            <label class="field">
+              <span>2号 小臂补偿 (°)</span>
+              <input id="inp-orb-el" type="number" step="0.5" min="-85" max="85" value="-18">
+            </label>
+            <label class="field">
+              <span>3号 腕部俯仰 (°)</span>
+              <input id="inp-orb-wr" type="number" step="0.5" min="-60" max="60" value="8">
+            </label>
+            <label class="field">
+              <span>4号 滚转360° (°)</span>
+              <input id="inp-orb-roll" type="number" step="1" min="-180" max="180" value="0">
+            </label>
+            <label class="field">
+              <span>防撞微抬 (°)</span>
+              <input id="inp-orb-lift" type="number" step="1" min="0" max="30" value="10">
+            </label>
+            <label class="field">
+              <span>到侧自动居中 (秒)</span>
+              <input id="inp-orb-align" type="number" step="0.2" min="0" max="5" value="1.8">
+            </label>
+            <label class="field">
+              <span>速度倍率(小米9≤0.85)</span>
+              <input id="inp-orb-speed" type="number" step="0.1" min="0.4" max="2.0" value="0.8">
+            </label>
+          </div>
+          <div class="side-tune-actions">
+            <button id="btn-side-profile-save" class="btn btn-primary btn-sm">💾 保存侧面参数</button>
+          </div>
+        </details>
+      </div>
+
+      <!-- 3. 拍摄端单段手动录制控制 (MiniCam HTTP 8765) -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🎥 拍摄端手动录制控制 (MiniCam HTTP 8765)</div>
+          <div class="card-sub" id="cam-device-info">等待连接…</div>
+        </div>
+
+        <div class="form-grid-3">
+          <label class="field">
+            <span>Task ID</span>
+            <input id="inp-task" type="text" value="t20261230" maxlength="40">
+          </label>
+          <label class="field">
+            <span>Segment ID</span>
+            <div class="input-with-btn">
+              <input id="inp-segment" type="text" value="s001" maxlength="16">
+              <button id="btn-seg-next" class="btn btn-ghost btn-sm" title="自动递增片段号，避免 409 SEGMENT_EXISTS">+1</button>
+            </div>
+          </label>
+          <label class="field">
+            <span>录制时长 (ms)</span>
+            <input id="inp-duration" type="number" value="10000" min="5000" max="60000" step="1000">
+          </label>
+        </div>
+
+        <div class="quick-chips">
+          <span class="chips-label">快捷时长：</span>
+          <button class="chip" data-ms="5000">5 秒</button>
+          <button class="chip active" data-ms="10000">10 秒</button>
+          <button class="chip" data-ms="20000">20 秒</button>
+          <button class="chip" data-ms="30000">30 秒</button>
+        </div>
+
+        <div class="action-row-primary">
+          <button id="btn-record-clip" class="btn btn-danger btn-lg">⏺ 一键录制并校验原片</button>
+          <button id="btn-start-only" class="btn btn-secondary">开始录制 (Start)</button>
+          <button id="btn-stop-only" class="btn btn-secondary">停止录制 (Stop)</button>
+          <button id="btn-fetch-only" class="btn btn-secondary">拉取原片 (Fetch)</button>
+        </div>
+
+        <div id="record-job-banner" class="job-banner hidden"></div>
+
+        <div class="action-row-secondary">
+          <button id="btn-health" class="btn btn-ghost btn-sm">查健康 (Health)</button>
+          <button id="btn-status" class="btn btn-ghost btn-sm">查状态 (Status)</button>
+          <button id="btn-events" class="btn btn-ghost btn-sm">拉取事件日志 (Events)</button>
+          <button id="btn-login" class="btn btn-ghost btn-sm">登录 (0.7.0)</button>
+          <button id="btn-logout" class="btn btn-ghost btn-sm">登出释放会话</button>
+        </div>
+      </div>
+
+      <!-- 4. 日志与历史成片列表（移入左栏底部，彻底消除左下角空白并让左右两栏高度对称！） -->
+      <div class="card flex-grow">
+        <div class="card-head">
+          <div class="tabs" id="log-tabs">
+            <button class="tab active" data-tab="logs">📋 实时操作日志</button>
+            <button class="tab" data-tab="runs" id="tab-btn-runs">🎬 历史录制成品 (runs/)</button>
+          </div>
+          <button id="btn-refresh-runs" class="btn btn-ghost btn-sm">↻ 刷新</button>
+        </div>
+
+        <div id="tab-logs" class="tab-panel scroll-panel scroll-panel-tall">
+          <div id="log-list" class="log-list"></div>
+        </div>
+
+        <div id="tab-runs" class="tab-panel scroll-panel scroll-panel-tall hidden">
+          <div id="runs-list" class="runs-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 右栏：机械臂首屏总控 + 目标位姿与轨迹 + 设备连接与自检 -->
+    <section class="col-side">
+      <!-- 1. ESP32 机械臂操控中心（首屏置顶，开关跟随/一键回零/急停/方向盘/五轴精调触手可及） -->
+      <div class="card">
+        <div class="card-head">
+          <div class="tabs" id="esp-tabs">
+            <button class="tab active" data-tab="servo">🦾 机械臂操控</button>
+            <button class="tab" data-tab="depth">📐 多拍测深</button>
+            <button class="tab" data-tab="limits">🛡️ 限位标定</button>
+            <button class="tab" data-tab="vision">视觉 v2</button>
+          </div>
+          <div class="btn-group">
+            <button id="btn-esp-ping" class="btn btn-ghost btn-sm">Ping</button>
+            <button id="btn-esp-status" class="btn btn-ghost btn-sm">状态</button>
+          </div>
+        </div>
+
+        <!-- Tab 1: 手动控制上下左右 + 归零 + 强一致跟随总开关 + 五轴精密控制 -->
+        <div id="tab-servo" class="tab-panel">
+          <div class="servo-top-actions">
+            <button id="btn-tracking-toggle" class="btn btn-success btn-sm" title="双端强一致跟随总开关：关闭时立即截断 K40 发包 + ESP32 接收 + 中断后台自动流程，彻底不回弹">🎯 跟踪：开启（点击彻底关闭）</button>
+            <button id="btn-servo-zero" class="btn btn-primary btn-sm" title="点击立即无阻塞平顺归零">🏠 一键归零</button>
+            <button id="btn-servo-stop" class="btn btn-danger btn-sm" title="最高优先级急停所有舵机并锁关跟踪">🛑 急停</button>
+            <button class="btn btn-secondary btn-sm" data-vp="front" title="切换到正面固定机位">正面机位</button>
+            <button class="btn btn-secondary btn-sm" data-vp="side" title="切换到侧面固定机位">侧面机位</button>
+            <label class="toggle-check kbd-toggle" title="启用后可用方向键/WASD控制上下左右、Q/E前伸后收、H归零、空格急停">
+              <input type="checkbox" id="chk-kbd-ctrl">
+              <span>键盘控制</span>
+            </label>
+          </div>
+
+          <div class="servo-layout">
+            <div class="dpad-cluster">
+              <div class="dpad" title="点击单步移动，按住不放可连续移动">
+                <div></div>
+                <button class="dpad-btn" data-yaw="0" data-pitch="1" title="上 / 抬头 (W / ↑)">▲<span>上</span></button>
+                <div></div>
+                <button class="dpad-btn" data-yaw="-1" data-pitch="0" title="左 / 左转 (A / ←)">◀<span>左</span></button>
+                <button class="dpad-btn dpad-hold" id="btn-servo-hold" title="停止保持 (Space)">⏹<span>停</span></button>
+                <button class="dpad-btn" data-yaw="1" data-pitch="0" title="右 / 右转 (D / →)">▶<span>右</span></button>
+                <div></div>
+                <button class="dpad-btn" data-yaw="0" data-pitch="-1" title="下 / 低头 (S / ↓)">▼<span>下</span></button>
+                <div></div>
+              </div>
+              <div class="reach-pad" title="1号大臂前后伸缩（支持长按连续伸缩）">
+                <button class="dpad-btn reach-btn" data-axis="1" data-dir="-1" data-label="前伸(1号大臂)" title="机械臂往前伸 (Q)">↗<span>前伸</span></button>
+                <button class="dpad-btn reach-btn" data-axis="1" data-dir="1" data-label="后收(1号大臂)" title="机械臂往后收 (E)">↙<span>后收</span></button>
+              </div>
+            </div>
+
+            <div class="servo-controls">
+              <div class="form-grid-3-tight">
+                <label class="field">
+                  <span>步进角 (°)</span>
+                  <select id="sel-servo-step">
+                    <option value="0.2">0.2° (超精)</option>
+                    <option value="0.5">0.5° (精细)</option>
+                    <option value="1.0">1.0°</option>
+                    <option value="2.0" selected>2.0° (标准)</option>
+                    <option value="5.0">5.0° (快速)</option>
+                    <option value="10.0">10.0° (大幅)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>速度/时长</span>
+                  <select id="sel-servo-speed" title="每步插值耗时：越大越慢越稳">
+                    <option value="140">快 (140ms)</option>
+                    <option value="260" selected>标准 (260ms)</option>
+                    <option value="450">慢稳 (450ms)</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>发包</span>
+                  <select id="sel-servo-repeat">
+                    <option value="1" selected>1 包</option>
+                    <option value="3">3 包</option>
+                    <option value="5">5 包</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="extra-axes">
+                <button class="btn btn-secondary btn-sm axis-btn" data-axis="2" data-dir="-1" data-label="小臂上抬(2号)">小臂 ▲</button>
+                <button class="btn btn-secondary btn-sm axis-btn" data-axis="2" data-dir="1" data-label="小臂下压(2号)">小臂 ▼</button>
+                <button class="btn btn-secondary btn-sm axis-btn" data-axis="4" data-dir="-1" data-label="滚转右倾(4号)">滚转 ↻</button>
+                <button class="btn btn-secondary btn-sm axis-btn" data-axis="4" data-dir="1" data-label="滚转左倾(4号)">滚转 ↺</button>
+              </div>
+
+              <div class="gauge-box">
+                <div class="gauge-row">
+                  <span id="lbl-pan">左右 Pan (0号底座)</span>
+                  <strong id="val-pan">0.0°</strong>
+                </div>
+                <div class="gauge-bar"><div id="bar-pan" class="gauge-fill" style="left:50%;width:0%"></div></div>
+                <div class="gauge-row">
+                  <span id="lbl-reach">前后 Reach (1号大臂)</span>
+                  <strong id="val-reach">81.0°</strong>
+                </div>
+                <div class="gauge-bar"><div id="bar-reach" class="gauge-fill" style="left:50%;width:0%"></div></div>
+                <div class="gauge-row">
+                  <span id="lbl-tilt">上下 Tilt (3号腕俯仰)</span>
+                  <strong id="val-tilt">0.0°</strong>
+                </div>
+                <div class="gauge-bar"><div id="bar-tilt" class="gauge-fill" style="left:50%;width:0%"></div></div>
+              </div>
+
+              <div class="telemetry-mini" id="servo-telemetry">
+                提示：已启用小米9 (173g) 惯量阻尼控制与丢框历史轨迹自动回溯
+              </div>
+              <div class="btn-group">
+                <button id="btn-esp-servo-refresh" class="btn btn-ghost btn-sm">刷新状态</button>
+                <button id="btn-esp-read-real" class="btn btn-ghost btn-sm">读真实角</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 0~4 五轴 (+5号) 精密独立控制 -->
+          <div class="motor-panel-box">
+            <div class="traj-head">
+              <span class="traj-title">🦾 五轴精密微调控制 (0～4号 + 5号备用)</span>
+              <div class="btn-group">
+                <button id="btn-axis4-level" class="btn btn-ghost btn-sm" title="把 4 号滚转轴归零回平 (0°/1500us)">📐 滚转回平</button>
+                <button id="btn-motors-sync" class="btn btn-ghost btn-sm" title="立即向舵机回读 0~5 号真实物理位置">↻ 回读位置</button>
+              </div>
+            </div>
+            <div class="roll360-bar" title="4号滚转满量程 360° 快捷定位与连续滚转控制（500~2500us 全行程）">
+              <span class="roll360-lbl">🔄 4号 360°滚转:</span>
+              <button class="btn btn-secondary btn-sm roll-preset-btn" data-roll-deg="-180">-180°</button>
+              <button class="btn btn-secondary btn-sm roll-preset-btn" data-roll-deg="-90">-90°</button>
+              <button class="btn btn-secondary btn-sm roll-preset-btn" data-roll-deg="0">0°</button>
+              <button class="btn btn-secondary btn-sm roll-preset-btn" data-roll-deg="90">+90°</button>
+              <button class="btn btn-secondary btn-sm roll-preset-btn" data-roll-deg="180">+180°</button>
+              <button id="btn-roll-spin-l" class="btn btn-ghost btn-sm" title="360°连续左旋">↺连转</button>
+              <button id="btn-roll-spin-stop" class="btn btn-danger btn-sm" title="停止360°连续滚转并恢复位置模式">⏹停</button>
+              <button id="btn-roll-spin-r" class="btn btn-ghost btn-sm" title="360°连续右旋">连转↻</button>
+            </div>
+            <div id="motor-control-list" class="motor-control-list"></div>
+          </div>
+        </div>
+
+        <!-- Tab 2: 多张照片多拍深度估计 -->
+        <div id="tab-depth" class="tab-panel hidden">
+          <div class="depth-toolbar">
+            <div class="btn-group">
+              <button id="btn-depth-capture" class="btn btn-secondary btn-sm">📸 拍当前视角</button>
+              <button id="btn-depth-compute" class="btn btn-primary btn-sm">🧮 计算深度</button>
+              <button id="btn-depth-clear" class="btn btn-ghost btn-sm">🗑 清空</button>
+            </div>
+            <span id="depth-badge" class="badge badge-muted">已拍 0 张</span>
+          </div>
+
+          <div class="probe-box">
+            <div class="traj-head">
+              <span class="traj-title">🤖 自动多视角连拍测深（机械臂已知基线三角测距）</span>
+            </div>
+            <div class="depth-scan-row">
+              <select id="sel-depth-axis" title="摆动轴">
+                <option value="0" selected>0号 底座左右摆拍</option>
+                <option value="1">1号 大臂上下摆拍</option>
+              </select>
+              <select id="sel-depth-span" title="摆拍角度跨度">
+                <option value="8">±8° (小基线)</option>
+                <option value="10" selected>±10° (推荐)</option>
+                <option value="14">±14° (高精度)</option>
+              </select>
+              <button id="btn-depth-auto" class="btn btn-success btn-sm">▶ 自动3拍测距</button>
+            </div>
+            <div class="telemetry-mini" id="depth-status-text">
+              提示：可手动移动机械臂到不同角度各点「拍当前视角」（≥2张），或直接点「自动3拍测距」自动移动并算出厘米级目标距离与深度热力图
+            </div>
+          </div>
+
+          <div id="depth-views-list" class="depth-views-list"></div>
+
+          <div id="depth-result-card" class="depth-result-card hidden">
+            <div class="depth-kpis">
+              <div class="kv"><span>目标估计距离</span><strong id="d-target-cm" class="depth-big">-</strong></div>
+              <div class="kv"><span>物理基线 / 点数</span><strong id="d-baseline">-</strong></div>
+              <div class="kv"><span>画面近~远范围</span><strong id="d-range">-</strong></div>
+              <div class="kv"><span>估算尺寸 / 置信度</span><strong id="d-size-conf">-</strong></div>
+            </div>
+            <div class="depth-imgs">
+              <figure class="depth-fig">
+                <img id="img-depth-map" alt="深度热力图">
+                <figcaption>伪彩深度热力图（暖近冷远）</figcaption>
+              </figure>
+              <figure class="depth-fig">
+                <img id="img-depth-matches" alt="多视角匹配图">
+                <figcaption>多视角特征匹配与视差</figcaption>
+              </figure>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: 限位条件记录与自动卡住探边 -->
+        <div id="tab-limits" class="tab-panel hidden">
+          <div class="limit-toolbar">
+            <label class="toggle-check" title="开启后手动控制与 ESP32 均禁止越过已记录限位和禁区">
+              <input type="checkbox" id="chk-limit-enforce" checked>
+              <span>启用限位拦截</span>
+            </label>
+            <div class="btn-group">
+              <button id="btn-limit-unlock" class="btn btn-warn btn-sm" title="舵机卸力，手托住机械臂摆到极限位置">🔓 卸力手摆</button>
+              <button id="btn-limit-lock" class="btn btn-success btn-sm" title="恢复舵机锁紧并同步当前位置">🔒 锁紧</button>
+              <button id="btn-limit-read" class="btn btn-secondary btn-sm">读当前角</button>
+              <button id="btn-limit-sync" class="btn btn-primary btn-sm">同步到 ESP32</button>
+            </div>
+          </div>
+
+          <div class="limit-axes-table" id="limit-axes-table"></div>
+
+          <div class="limit-pose-bar">
+            <input id="inp-limit-pose-name" type="text" placeholder="极限位姿备注（如：低头碰桌面极限）">
+            <button id="btn-limit-record-pose" class="btn btn-danger btn-sm">📌 记录当前位姿为极限</button>
+          </div>
+
+          <div class="probe-box">
+            <div class="traj-head">
+              <span class="traj-title">🤖 自由运动自动探边（卡住即停并存本地）</span>
+              <span id="probe-badge" class="badge badge-muted">空闲</span>
+            </div>
+            <div class="probe-row">
+              <select id="sel-probe-axis" title="选择探测轴">
+                <option value="0">0号 底座</option>
+                <option value="1">1号 大臂</option>
+                <option value="2">2号 小臂</option>
+                <option value="3">3号 腕部</option>
+                <option value="4">4号 末端</option>
+                <option value="all">0~3号 依次</option>
+              </select>
+              <select id="sel-probe-dir" title="探测方向">
+                <option value="min">负向 (Min)</option>
+                <option value="max">正向 (Max)</option>
+                <option value="both" selected>双向探测</option>
+              </select>
+              <select id="sel-probe-step" title="单步角度">
+                <option value="3">3°/步</option>
+                <option value="4" selected>4°/步</option>
+                <option value="5">5°/步</option>
+              </select>
+              <button id="btn-probe-toggle" class="btn btn-primary btn-sm">▶ 开始探边</button>
+            </div>
+            <div class="telemetry-mini" id="probe-status-text">
+              提示：探边期间机械臂以小步缓慢移动并实时读电位器，一旦检测到卡住将立刻急停、安全回退并写入 arm_limits.json
+            </div>
+          </div>
+
+          <div class="limit-saved-box">
+            <div class="traj-head">
+              <span class="traj-title">💾 本地已存限位记录 (arm_limits.json)</span>
+              <div class="btn-group">
+                <button id="btn-limit-view-json" class="btn btn-ghost btn-sm">查看 JSON</button>
+                <button id="btn-limit-reset" class="btn btn-ghost btn-sm">恢复默认</button>
+              </div>
+            </div>
+            <div id="limit-poses-list" class="limit-poses-list"></div>
+          </div>
+        </div>
+
+        <!-- Tab 4: 视觉反馈 v2 -->
+        <div id="tab-vision" class="tab-panel hidden">
+          <div class="vision-grid" id="vision-grid">
+            <div class="kv"><span>dx / dy</span><strong id="v-dxdy">-</strong></div>
+            <div class="kv"><span>Roll / Pitch / Yaw</span><strong id="v-rpy">-</strong></div>
+            <div class="kv"><span>area_ratio</span><strong id="v-area">-</strong></div>
+            <div class="kv"><span>confidence</span><strong id="v-conf">-</strong></div>
+            <div class="kv"><span>valid / pose_valid</span><strong id="v-valid">-</strong></div>
+            <div class="kv"><span>stale / forward</span><strong id="v-stale">-</strong></div>
+          </div>
+          <div class="action-row-secondary">
+            <button id="btn-esp-vision-refresh" class="btn btn-secondary btn-sm">刷新 /api/vision</button>
+            <button id="btn-esp-vision-test" class="btn btn-ghost btn-sm">发送 v2 测试包 (UDP 9000)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. 记录最终位置（任意位置一键直达）& 轨迹录制重播 -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">📌 记录最终位置 · 任意位置一键直达</div>
+          <span id="pose-goto-badge" class="badge badge-muted">已存 0 个</span>
+        </div>
+        <div class="poses-rec-row">
+          <input id="inp-pose-name" type="text" placeholder="位置名称（如：正面最终位 / 侧面最终位）">
+          <button id="btn-pose-record" class="btn btn-primary btn-sm" title="读取当前 5 轴真实角度并永久保存到本地">📌 记录当前位置</button>
+        </div>
+        <div class="poses-opts-row">
+          <label class="toggle-check" title="当底座需要大角度旋转时，自动先轻抬大臂避障再直达目标">
+            <input type="checkbox" id="chk-pose-safelift" checked>
+            <span>大角度转向自动微抬防撞</span>
+          </label>
+          <div class="btn-group">
+            <button id="btn-pose-unlock" class="btn btn-warn btn-sm" title="舵机卸力，可直接用手摆到想要的最终位置">🔓 卸力手摆</button>
+            <button id="btn-pose-lock" class="btn btn-success btn-sm" title="恢复锁紧，再点上方「记录当前位置」">🔒 锁紧</button>
+          </div>
+        </div>
+        <div class="telemetry-mini" id="pose-goto-text">
+          提示：用手摆或点动到理想最终位置后点「记录当前位置」；以后无论停在哪，点「🚀 一键直达」立刻平稳到位！
+        </div>
+        <div id="saved-poses-list" class="saved-poses-list"></div>
+
+        <!-- 轨迹录制与重播 -->
+        <div class="traj-box">
+          <div class="traj-head">
+            <span class="traj-title">🎬 机械臂轨迹录制与重播</span>
+            <span id="traj-status-badge" class="badge badge-muted">空闲</span>
+          </div>
+          <div class="traj-rec-row">
+            <input id="inp-traj-name" type="text" placeholder="轨迹名称（留空自动命名）">
+            <button id="btn-traj-record" class="btn btn-danger btn-sm">⏺ 开始录轨迹</button>
+          </div>
+          <div class="traj-play-row">
+            <select id="sel-traj-list">
+              <option value="">暂无已保存轨迹</option>
+            </select>
+            <select id="sel-traj-speed" title="重播倍速">
+              <option value="0.5">0.5x</option>
+              <option value="1" selected>1.0x</option>
+              <option value="1.5">1.5x</option>
+            </select>
+            <button id="btn-traj-play" class="btn btn-primary btn-sm">▶ 重播</button>
+            <button id="btn-traj-del" class="btn btn-ghost btn-sm" title="删除当前选中轨迹">删</button>
+          </div>
+          <div class="traj-opts">
+            <label class="toggle-check">
+              <input type="checkbox" id="chk-traj-home" checked>
+              <span>重播前先归零（保证起点一致）</span>
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. 设备连接配置与链路自检 -->
+      <div class="card">
+        <div class="card-head">
+          <div class="card-title">🔌 设备连接配置与链路自检</div>
+          <button id="btn-save-cfg" class="btn btn-primary btn-sm">应用并测通</button>
+        </div>
+        <div class="conn-grid">
+          <label class="field">
+            <span>拍摄端 IP</span>
+            <input id="cfg-cam-host" type="text" placeholder="如 10.220.165.26">
+          </label>
+          <label class="field">
+            <span>端口</span>
+            <input id="cfg-cam-port" type="number" value="8765">
+          </label>
+          <label class="field">
+            <span>密码 (0.7.0 可选)</span>
+            <input id="cfg-cam-pw" type="password" placeholder="0.2.0 留空">
+          </label>
+        </div>
+        <div class="conn-grid esp-row">
+          <label class="field">
+            <span>ESP32 IP</span>
+            <input id="cfg-esp-host" type="text" placeholder="点击右侧 UDP 发现">
+          </label>
+          <label class="field">
+            <span>HTTP 端口</span>
+            <input id="cfg-esp-port" type="number" value="8080">
+          </label>
+          <div class="field field-btn">
+            <span>快速发现</span>
+            <button id="btn-esp-discover" class="btn btn-secondary btn-sm">🔍 UDP 发现</button>
+          </div>
+        </div>
+        <div id="esp-discovered-list" class="discovered-list hidden"></div>
+
+        <div class="diag-board" id="diag-board">
+          <div class="diag-row">
+            <span class="diag-name">拍摄端 MiniCam</span>
+            <span id="diag-cam-val" class="diag-val muted">未查询</span>
+          </div>
+          <div class="diag-row">
+            <span class="diag-name">ESP32 机械臂</span>
+            <span id="diag-esp-val" class="diag-val muted">未查询</span>
+          </div>
+          <div class="diag-row">
+            <span class="diag-name">实时预览流</span>
+            <span id="diag-live-val" class="diag-val muted">未开启</span>
+          </div>
+          <div class="diag-actions">
+            <button id="btn-diag-check-card" class="btn btn-ghost btn-sm">查询全部链路状态</button>
+            <button id="btn-diag-reconnect-card" class="btn btn-secondary btn-sm">🔄 一键重连自查</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 弹窗：查看详情 / 播放视频 / 预览图 -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-head">
+        <strong id="modal-title">详情</strong>
+        <button id="modal-close" class="btn btn-ghost btn-sm">✕ 关闭</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

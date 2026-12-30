@@ -1,0 +1,634 @@
+% !TEX program = xelatex
+% 全文中文统一采用 Windows 系统标准正楷字体 (KaiTi / simkai.ttf)
+% 编译方式：xelatex 双机通信零基础教程.tex （建议连续编译 2 遍生成目录）
+\documentclass[12pt,a4paper]{ctexart}
+
+\usepackage[a4paper,top=2.3cm,bottom=2.3cm,left=2.3cm,right=2.3cm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont[AutoFakeBold=2.2,AutoFakeSlant=0.2]{KaiTi}
+\setCJKsansfont[AutoFakeBold=2.2]{KaiTi}
+\setCJKmonofont{KaiTi}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont[Scale=0.84]{Consolas}
+
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,longtable,array,tabularx,multirow}
+\usepackage[table,dvipsnames]{xcolor}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable,skins}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,urlcolor=RoyalBlue,citecolor=NavyBlue]{hyperref}
+
+\definecolor{PrimaryBlue}{HTML}{1D4ED8}
+\definecolor{DeepNavy}{HTML}{0F172A}
+\definecolor{AccentCyan}{HTML}{0284C7}
+\definecolor{SoftBg}{HTML}{F1F5F9}
+\definecolor{CodeBg}{HTML}{F8FAFC}
+
+\onehalfspacing
+\setlength{\parskip}{3.5pt}
+\setlist[itemize]{itemsep=1.5pt,topsep=2.5pt,leftmargin=1.8em}
+\setlist[enumerate]{itemsep=1.5pt,topsep=2.5pt,leftmargin=1.8em}
+
+\titleformat{\section}{\Large\bfseries\color{PrimaryBlue}}{\thesection\quad}{0.2em}{}[\vspace{-0.35em}\rule{\textwidth}{0.5pt}]
+\titleformat{\subsection}{\large\bfseries\color{DeepNavy}}{\thesubsection\quad}{0.2em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{AccentCyan}}{\thesubsubsection\quad}{0.2em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gray}双机通信零基础教程}
+\fancyhead[R]{\small\color{gray}SmartCapture · 正楷技术手册}
+\fancyfoot[C]{\small\color{gray}第 \thepage\ 页}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newtcolorbox{notebox}{
+  enhanced, breakable, colback=SoftBg, colframe=PrimaryBlue!75,
+  boxrule=0.7pt, arc=3pt, left=7pt, right=7pt, top=5pt, bottom=5pt
+}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{CodeBg},
+  frame=single,
+  rulecolor=\color{gray!40},
+  breaklines=true,
+  columns=flexible,
+  keepspaces=true,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+}
+
+\begin{document}
+\begin{center}
+  {\color{PrimaryBlue}\rule{\textwidth}{1.8pt}}\\[0.55em]
+  {\LARGE\bfseries\color{DeepNavy} 双机通信零基础教程}\\[0.45em]
+  {\normalsize\color{AccentCyan} Termux + MiniCam + ESP32 端到端联调入门教材}\\[0.35em]
+  {\small\color{gray} SmartCapture 双机通信机械臂项目组 \quad|\quad 全文标准正楷（KaiTi）排版 \quad|\quad 2026 年 12 月 30 日}\\[0.45em]
+  {\color{PrimaryBlue}\rule{\textwidth}{0.9pt}}
+\end{center}
+\vspace{0.3em}
+\tableofcontents
+\vspace{0.6em}
+
+
+\begin{notebox}
+以 2026-12-18 这次真实调试为教材。读者假设完全没有编程、网络、Linux 基础。
+
+配套代码在 \texttt{termux/}，拍摄端源码在 \texttt{SmartCapture-liuzhiyanzx-/}，接口手册见 \texttt{termux/README.md}。
+\end{notebox}
+
+\section{0. 先用一句话看懂这次做了什么}
+
+在“计算端手机”的 Termux（安卓上的 Linux 终端）里写了一个 Python 程序，通过同一个 Wi-Fi 用 HTTP 控制另一台“拍摄端手机”上的 MiniCam App：
+\textbf{看实时预览 $\rightarrow$ 让 App 开始录像 $\rightarrow$ 查状态等 10 秒 $\rightarrow$ 让它停止 $\rightarrow$ 拿回 mp4 $\rightarrow$ 校验文件指纹和能否播放}。
+真实设备上已经跑通一条 9.89 秒、约 24 MB 的成功录制。
+
+
+\section{1. 角色与连接：先看这张图}
+
+\begin{lstlisting}
++------------+        USB 数据线 + adb forward 8022        +--------------------+
+|  你的电脑   | -----------------------------------------> | 计算端手机 (Termux) |
+| PowerShell |    ssh -p 8022 用户名@127.0.0.1              |  python minicam.py  |
++------------+                                              +----------+---------+
+                                                                       | 同一 Wi-Fi / 热点
+                                                                       | HTTP 端口 8765
+                                                            +----------v---------+
+                                                            | 拍摄端手机 MiniCam  |
+                                                            | CameraX 录像        |
+                                                            | 内置 HTTP 服务 8765 |
+                                                            +--------------------+
+\end{lstlisting}
+
+这里有\textbf{两条完全不同的连接}，搞混是这次最大的坑：
+
+{\small
+\begin{longtable}{@{}p{0.081\textwidth}p{0.222\textwidth}p{0.295\textwidth}p{0.081\textwidth}p{0.242\textwidth}@{}}
+\toprule
+\textbf{连接} & \textbf{谁连谁} & \textbf{用什么} & \textbf{端口} & \textbf{作用} \\
+\midrule\endhead
+第一条 & 电脑 $\rightarrow$ 计算端手机 Termux & USB + \texttt{adb forward} + SSH & 8022 & 在电脑上敲 Termux 的命令、传文件 \\
+第二条 & 计算端手机 $\rightarrow$ 拍摄端手机 & Wi-Fi（或热点）+ HTTP & 8765 & 发录制指令、取预览、取回原片 \\
+\bottomrule
+\end{longtable}}
+
+\begin{notebox}
+另外还有一条“程序内部”的链路：MiniCam 收指令后，CameraX 真正开录 $\rightarrow$ 收尾 $\rightarrow$ 校验文件 $\rightarrow$ 写回执。这三条链路缺一条都不算跑通。
+\end{notebox}
+
+
+\section{2. 任务书对双机通信的硬要求（只挑相关的）}
+
+{\small
+\begin{longtable}{@{}p{0.078\textwidth}p{0.310\textwidth}p{0.532\textwidth}@{}}
+\toprule
+\textbf{任务书位置} & \textbf{要求} & \textbf{我们的落点} \\
+\midrule\endhead
+3.1 & 计算端记录高通芯片型号、系统版本、推理后端、温升；拍摄端回传低分辨率预览和时间戳；原片存本地；计算端发录制请求 & \texttt{preview} + \texttt{X-Frame-*} 头、\texttt{start}/\texttt{stop}；计算端设备信息还没写成命令（待补） \\
+3.2 & 装得上、看得见、控得住、取得到 & 预览帧、启停回执、403/409/503/507 拒绝、按任务编号取回原片并验证 \\
+5.1 W2 & 写通请求、回执、超时处理 & \texttt{messages.jsonl} / \texttt{receipts.jsonl}；同一 \texttt{request\_id} 幂等重发 + \texttt{/v1/status} 对账 \\
+7.2 & 先验证正常录制、超时、无效机位；分别保存请求、设备回执、最终状态；\texttt{accepted} 只表示收到 & \texttt{summary.json} 里的 \texttt{state}、\texttt{fail\_reason}、\texttt{link}；\texttt{accepted} 不等于完成 \\
+8.3 & 权限拒绝、超时、断连各测一次 & 离线 Mock 已全部覆盖；真机还要补跑并留证 \\
+7.3 & 剪辑能查回原片，缺片不许拿旧片补 & 本目录只管每段原片可追溯；剪辑待做 \\
+\bottomrule
+\end{longtable}}
+
+
+\section{3. 零基础词汇表（每个词一句人话）}
+
+{\small
+\begin{longtable}{@{}p{0.093\textwidth}p{0.463\textwidth}p{0.364\textwidth}@{}}
+\toprule
+\textbf{词} & \textbf{人话解释} & \textbf{这次用在哪} \\
+\midrule\endhead
+终端 / 命令行 & 一个只有文字、没有按钮的窗口，输入命令按回车 & Termux、PowerShell \\
+Termux & 在 Android 上运行 Linux 命令的 App，自带包管理器 \texttt{pkg} & 计算端跑 Python \\
+路径 & 文件或目录的地址 & \texttt{\textasciitilde{}/minicam}、\texttt{/sdcard/Download} \\
+\texttt{\textasciitilde{}} & 当前用户的家目录 & Termux 里是 \texttt{/data/data/com.termux/files/home} \\
+环境变量 & 给程序传的全局参数 & \texttt{export MINICAM\_HOST=10.185.248.58} \\
+IP 地址 & 局域网里设备的“门牌号” & 拍摄端 \texttt{10.185.248.58} \\
+端口 & 同一台设备上不同服务的“房间号” & 8765=拍摄端 HTTP；8022=Termux sshd \\
+局域网 & 两台设备能直接互访的网络（同一个 Wi-Fi 或热点） & 双机需要 \\
+AP 隔离 & 同一个 Wi-Fi 禁止设备之间互访，常见于校园/酒店网 & 导致 \texttt{No route to host} \\
+SSH & 远程登录另一台设备的终端协议 & 电脑登录 Termux \\
+adb & Android Debug Bridge，电脑和安卓通信的工具 & \texttt{adb push/pull/forward/devices} \\
+HTTP & 网页用的“发请求---拿回执”协议，MiniCam 接口就是 HTTP & \texttt{/v1/health} 等 \\
+GET / POST & GET 读取；POST 提交一个动作 & GET 查状态、POST 开始/停止录制 \\
+URL / 路径 & \texttt{http://IP:8765/v1/health} 里 \texttt{/v1/health} 是路径 & 所有接口 \\
+状态码 & HTTP 结果数字：200 成功、400 参数错、403 无权限、404 找不到、409 冲突、503/504 服务/超时、507 存储不足 & 回执里的拒绝原因 \\
+JSON & 用花括号写的键值对数据格式 & 请求和回执都是 JSON \\
+请求 / 回执 & 计算端发出去叫请求，拍摄端回来说结果叫回执（receipt） & \texttt{messages.jsonl}、\texttt{receipts.jsonl} \\
+\texttt{request\_id} / 幂等 & 给每条指令一个唯一编号；重复发同一编号，拍摄端不会二次开录，只返回上次回执 & 超时重发不重复录 \\
+状态机 & 设备只能按固定状态流转：\texttt{IDLE → STARTING → RECORDING → FINALIZING → DONE / FAILED} & \texttt{/v1/status} 的 \texttt{state} \\
+轮询 & 每隔一段时间问一次状态 & \texttt{record} 每 0.5 秒查 \texttt{/v1/status} \\
+超时 / 断连 & 等不到响应 / 连接被关闭或网络不通 & 都不能算成功 \\
+sha256 & 文件的“指纹”，内容有一点不同指纹就不同 & 响应头、回执、本地重算三方对比 \\
+可解码 & 文件能真正播放 & \texttt{ffprobe} 实解出 9.89 秒 \\
+JSONL & 每行一个 JSON 的日志文件，追加写 & \texttt{messages.jsonl} 等 \\
+Mock & 本地假拍摄端，用假 mp4 测协议，不是验收原片 & \texttt{mock\_minicam.py}、\texttt{selftest.py} \\
+\bottomrule
+\end{longtable}}
+
+
+\section{4. 本次建的文件}
+
+在 \texttt{termux/} 里（手机上拷到 \texttt{\textasciitilde{}/minicam/}）：
+
+{\small
+\begin{longtable}{@{}p{0.272\textwidth}p{0.542\textwidth}p{0.106\textwidth}@{}}
+\toprule
+\textbf{文件} & \textbf{作用} & \textbf{你要不要改} \\
+\midrule\endhead
+\texttt{minicam\_lib.py} & 核心库：HTTP 客户端、超时/断连判定、幂等重试、状态对账、原片校验、证据落盘 & 理解即可 \\
+\texttt{minicam.py} & 命令行入口，能直接敲的 11 个子命令（含 \texttt{observe}、\texttt{live}） & 日常就用它 \\
+\texttt{mock\_minicam.py} & 假拍摄端（假 mp4），无手机时联调 & 测试用 \\
+\texttt{selftest.py} & 20 个协议用例，验证不用手机 & 测试用 \\
+\texttt{frames\_example.py} & 连续帧消费示例：用 \texttt{iter\_frames()} 逐帧拿 JPEG + 时间戳 & 视觉模块从这里开始 \\
+\texttt{liveview.py} & 本地网页实时预览服务：\texttt{live} 子命令用 & 实时看画面 \\
+\texttt{esp\_link.py} & 计算端 $\leftrightarrow$ ESP32 心跳/回执（discover / ping / status） & ESP 通信入口 \\
+\texttt{README.md} & 操作手册、接口说明、排错 & 对照看 \\
+\bottomrule
+\end{longtable}}
+
+
+\section{5. 一次 \texttt{record} 内部到底做了什么（最重要）}
+
+\texttt{python minicam.py record --task t20261218 --segment s002 --duration-ms 10000}
+
+\begin{enumerate}
+  \item \textbf{本机校验}：\texttt{task} 只能字母数字和 \texttt{-} 下划线，\texttt{segment} $\le$16 位，\texttt{max\_duration\_ms} 必须在 5000--60000；不合法直接失败，不浪费一次录像。
+  \item \textbf{\texttt{GET /v1/health}}：确认拍摄端在线、App 版本、相机是否绑定、权限、剩余存储。连不上就报 \texttt{CAMERA\_UNREACHABLE}/\texttt{CAMERA\_TIMEOUT}，不往下走。
+  \item \textbf{\texttt{POST /v1/record/start}}，带 \texttt{request\_id}、\texttt{task\_id}、\texttt{segment\_id}、\texttt{max\_duration\_ms}。
+\end{enumerate}
+拍摄端会：检查参数 $\rightarrow$ 查幂等表 $\rightarrow$ 查是否已在录（409）$\rightarrow$ 查权限（403）$\rightarrow$ 查相机绑定（503）$\rightarrow$ 查存储（507）$\rightarrow$ 查片段是否存在（409）$\rightarrow$ 真正开录 $\rightarrow$ 等 CameraX 的 Start 事件 $\rightarrow$ 才返回 \texttt{accepted:true, state:RECORDING}。\textbf{所以只有拿到 \texttt{RECORDING} 才算开始}。
+\begin{enumerate}
+  \item \textbf{start 超时/断连时}：用\textbf{同一个 \texttt{request\_id}} 幂等重发一次；再轮询 \texttt{/v1/status}，确认 \texttt{state=RECORDING} 且 \texttt{current.task\_id/segment\_id} 匹配；否则 \texttt{START\_TIMEOUT} 或 \texttt{LINK\_LOST\_START\_UNKNOWN}，\textbf{不推进录制}。
+  \item \textbf{等待期间轮询 \texttt{/v1/status}}（默认每 0.5 秒）。发现相机自停（\texttt{DONE} 且有匹配回执）就进入校验；发现相机 \texttt{FINALIZING} 就等收尾；连续 \texttt{--link-lost-polls} 次请求失败判为断连。
+  \item \textbf{到时间后 \texttt{POST /v1/record/stop}}，带新的 \texttt{request\_id}。拍摄端把 \texttt{Recording.stop()} 交给 CameraX，收尾后返回回执：\texttt{receipt\_schema}、\texttt{state}、\texttt{fail\_reason}、文件大小、sha256、时长、\texttt{decodable}、\texttt{auto\_stopped} 等。
+  \item \textbf{stop 超时/回包丢失}：同一 \texttt{request\_id} 重发一次（幂等），再用 \texttt{/v1/status} 的 \texttt{last\_receipt} 对账；拿不到匹配回执就判失败（\texttt{STOP\_TIMEOUT\_UNKNOWN} / \texttt{FINALIZE\_TIMEOUT}），不猜。
+  \item \textbf{回执验收}：\texttt{task\_id/segment\_id} 匹配、\texttt{accepted=true}、\texttt{state=DONE}、有 \texttt{file}、\texttt{decodable} 不为 false、时长 > 0。
+  \item \textbf{下载原片} \texttt{GET /v1/file?task\_id=\&segment\_id=}：响应必须 \texttt{X-Clip-State: DONE}，校验收到的文件 sha256 等于响应头、等于回执里的 sha256、大小与回执一致、MP4 有 \texttt{ftyp} 头；装了 \texttt{ffprobe} 就真实解码并读时长。
+  \item \textbf{落证据}：把整个过程写进 \texttt{runs/record-时间戳-随机数/} 的 JSONL 和 \texttt{summary.json}，最后一行是 \texttt{ok} 或 \texttt{fail\_reason}。
+\end{enumerate}
+
+任何一步失败，\texttt{summary.json} 都会告诉你失败在哪一步、原因、有没有重试、有没有断连。
+
+\subsection{5.1 连续取帧：\texttt{observe} 与 \texttt{iter\_frames}}
+
+“不断识别”不是反复发录制请求。\textbf{本目录只负责不断把最新帧交出来}：拉最新预览帧 $\rightarrow$ 按 \texttt{seq} 去重 $\rightarrow$ 交付新帧 + 时间戳；识别、置信度、构图就绪、丢目标策略由使用帧的同学自己写。
+
+\begin{lstlisting}
+python minicam.py observe --duration 10      # 连续取帧并落盘：frames/*.jpg + frames.jsonl
+python minicam.py observe --duration 0       # 一直跑到 Ctrl+C 或断连
+\end{lstlisting}
+
+\begin{itemize}
+  \item 每个新帧存成 \texttt{frames/frame-000001.jpg}...，并在 \texttt{frames.jsonl} 记一条元数据：\texttt{seq}、\texttt{epoch\_ms}、\texttt{mono\_ms}、\texttt{width}、\texttt{height}、\texttt{rotation}、\texttt{frame\_age\_ms}、\texttt{ts\_wall\_ms}、\texttt{fetch\_ms}、\texttt{jpeg\_bytes}、\texttt{saved}。
+  \item 传输事件写 \texttt{events.jsonl}：\texttt{preview\_stale}（很久没有新帧）、\texttt{link\_lost}（连续失败）、\texttt{preview\_link\_error}、\texttt{preview\_unavailable}、\texttt{preview\_resumed}；\texttt{summary.json} 有 \texttt{frames\_new}、\texttt{frames\_duplicate}、\texttt{fps\_new\_frames}、\texttt{avg\_fetch\_ms} 等。
+  \item 识别模块直接拿内存 JPEG 的写法：
+\end{itemize}
+
+\begin{lstlisting}
+from minicam_lib import MiniCamClient, iter_frames
+
+client = MiniCamClient("10.185.248.58", 8765)
+for frame in iter_frames(client, duration_s=30):
+    jpeg = frame["jpeg"]          # JPEG bytes
+    # 在这里做你的识别/置信度/构图就绪/丢目标策略
+    # frame 里还有 seq/epoch_ms/mono_ms/width/height/rotation/ts_wall_ms/fetch_ms/frame_age_ms
+\end{lstlisting}
+
+\begin{itemize}
+  \item 可运行示例见 \texttt{frames\_example.py}。
+  \item \textbf{识别、置信度、中央 60\% 区域判定、连续稳定时长都不在 minicam\_lib 里}；它只保证“新帧 + 元数据”正确、及时。
+  \item 预览帧的 \texttt{rotation}（如 90）在帧数据里；需要正立画面由使用方自己旋转。
+\end{itemize}
+
+\subsection{5.2 实时查看画面：\texttt{live}}
+
+计算端手机本身不显示 MiniCam 的画面（Termux 是文字界面），最简单的办法是在计算端起一个本地小网页：
+
+\begin{lstlisting}
+python minicam.py --host 10.185.248.58 live --http-port 8080
+\end{lstlisting}
+
+\begin{itemize}
+  \item 计算端手机浏览器打开 \texttt{http://127.0.0.1:8080/}，即可看到拍摄端连续画面；
+  \item 同一 Wi-Fi 的电脑/其他设备打开 \texttt{http://<计算端IP>:8080/}（默认监听 \texttt{0.0.0.0}，无鉴权，仅可信局域网）；
+  \item 页面按 \texttt{rotation} 自动旋转，顶部显示相机在线/异常、\texttt{seq}、分辨率、帧率、帧龄；
+  \item 本地接口：\texttt{/frame.jpg}（最新帧）、\texttt{/status.json}（状态）、\texttt{/stream}（MJPEG，\texttt{--fps} 控上限）；
+  \item 按 \texttt{Ctrl+C} 停止；它只负责显示，不做识别/门控，也不写证据目录。
+\end{itemize}
+
+\subsection{5.3 和 ESP32 通信：\texttt{esp\_link.py} + \texttt{esp/heartbeat}}
+
+先只做“心跳 + 回执”。计算端手机开 2.4GHz 热点，\textbf{拍摄端手机和 ESP 都连这个热点}；拍摄端换网络后 IP 会变，记得更新 \texttt{MINICAM\_HOST}。
+
+\begin{itemize}
+  \item ESP 固件（ESP-IDF 工程）在 \texttt{esp/heartbeat/}：连热点、起 HTTP 8080、每 2 秒 UDP 8766 广播。编译前要把工程拷到纯英文路径（中文路径下 CMake 会崩）：
+\end{itemize}
+\begin{lstlisting}
+  Remove-Item -Recurse -Force C:\esp\esp_heartbeat -ErrorAction SilentlyContinue
+  New-Item -ItemType Directory -Force C:\esp\esp_heartbeat | Out-Null
+  Copy-Item -Recurse -Force 'C:\Project\双机通信机械臂\esp\heartbeat\*' C:\esp\esp_heartbeat
+  . 'C:\Espressif\tools\Microsoft.v6.1.1.PowerShell_profile.ps1'
+  $env:PYTHONUTF8 = '1'
+  cd C:\esp\esp_heartbeat
+  idf.py set-target esp32
+  idf.py menuconfig          # ESP heartbeat config：填计算端热点的 SSID/密码
+  idf.py build
+  idf.py -p COMx flash monitor
+\end{lstlisting}
+\begin{itemize}
+  \item 计算端 Termux：
+\end{itemize}
+\begin{lstlisting}
+  python esp_link.py discover --duration 10        # 听 UDP 8766 广播找 ESP IP
+  export ESP_HOST=192.168.43.123
+  python esp_link.py ping --count 5                # HTTP /api/ping?seq=N，校验 pong
+  python esp_link.py status
+\end{lstlisting}
+\begin{itemize}
+  \item 详见 \texttt{esp/heartbeat/README.md}（含接线/驱动/烧录失败排查）。固件当前不驱动舵机；下一步云台再加 \texttt{/api/pan}、\texttt{/api/tilt} 和 PWM。
+\end{itemize}
+
+
+\section{6. 用你这次的真实输出当教材}
+
+\subsection{\texttt{health} 里几个关键字段}
+
+{\small
+\begin{longtable}{@{}p{0.389\textwidth}p{0.186\textwidth}p{0.345\textwidth}@{}}
+\toprule
+\textbf{字段} & \textbf{你的值} & \textbf{含义} \\
+\midrule\endhead
+\texttt{device.model} & \texttt{2312DRA50C} & 拍摄端手机型号（Redmi） \\
+\texttt{device.android} & \texttt{16} & 系统版本 \\
+\texttt{app.version} / \texttt{interface\_version} & \texttt{0.2.0} / \texttt{1.0} & 拍摄端 App 和接口版本，脚本按 1.0 写的 \\
+\texttt{camera.bound} & \texttt{true} & CameraX 已绑定，能录 \\
+\texttt{permission.camera} & \texttt{true} & 相机权限已给 \\
+\texttt{camera.preview} & \texttt{320x240} & 预览实际分辨率（App 请求 640$\times$360，这台回落到 320$\times$240） \\
+\texttt{preview\_rotation} & \texttt{90} & 展示这帧要顺时针转 90$^\circ$ \\
+\texttt{state} & \texttt{IDLE} & 没在录 \\
+\texttt{storage\_free\_bytes} & \texttt{9515106304} & 约 9.5 GB 剩余（低于 500 MB 会拒录） \\
+\bottomrule
+\end{longtable}}
+
+\subsection{\texttt{preview} 里几个关键字段}
+
+{\small
+\begin{longtable}{@{}p{0.249\textwidth}p{0.217\textwidth}p{0.454\textwidth}@{}}
+\toprule
+\textbf{字段} & \textbf{你的值} & \textbf{含义} \\
+\midrule\endhead
+\texttt{seq} & \texttt{1214} & 帧序号；每次分析出一帧会递增，可用来判断画面是否在更新 \\
+\texttt{epoch\_ms} / \texttt{mono\_ms} & \texttt{1797595540784} / \texttt{5778069192} & 帧的采集时间；与 health 的 \texttt{clock} 相差 145 ms，说明拿到的是新帧 \\
+\texttt{width}/\texttt{height} & 320 / 240 & 原始缓冲宽高（竖拍时仍是横的） \\
+\texttt{rotation} & 90 & 送到界面前顺时针旋转 90$^\circ$ 才正立 \\
+\texttt{bytes} & 4923 & JPEG 大小 \\
+\bottomrule
+\end{longtable}}
+
+\subsection{\texttt{record} 成功那条}
+
+{\small
+\begin{longtable}{@{}p{0.394\textwidth}p{0.232\textwidth}p{0.295\textwidth}@{}}
+\toprule
+\textbf{字段} & \textbf{值} & \textbf{含义} \\
+\midrule\endhead
+\texttt{ok} / \texttt{state} & \texttt{true} / \texttt{DONE} & 全流程成功 \\
+\texttt{start\_request\_id} $\rightarrow$ \texttt{stop\_request\_id} & \texttt{...541604} $\rightarrow$ \texttt{...551744} & 间隔约 10.14 秒 \\
+\texttt{stop\_source} & \texttt{stop\_api} & 是计算端主动发 stop 收尾的（不是相机自停） \\
+\texttt{size\_bytes} & \texttt{24150841} & 约 24 MB 原片 \\
+\texttt{sha256\_ok} / \texttt{expect\_sha256\_ok} & \texttt{true} / \texttt{true} & 响应头、本地重算、回执三方一致 \\
+\texttt{header\_duration\_ms} & \texttt{9892} & 请求 10 秒，实际 9.89 秒，正常 \\
+\texttt{ffprobe\_used} / \texttt{ffprobe\_ok} & \texttt{true} / \texttt{true} & ffprobe 真解码成功，时长 9.891978 秒 \\
+\texttt{mp4\_header\_ok} & \texttt{true} & 文件是 MP4（\texttt{ftyp} 头） \\
+\bottomrule
+\end{longtable}}
+
+
+\section{7. 从头复现（换一套设备也照做）}
+
+\subsection{第 1 步：电脑装 adb}
+
+\begin{lstlisting}
+winget install --id Google.PlatformTools -e
+# 或手动下载 https://dl.google.com/android/repository/platform-tools-latest-windows.zip
+# 解压到 C:\Android\platform-tools，把该目录加进 PATH
+adb version
+\end{lstlisting}
+
+\subsection{第 2 步：拍摄端手机}
+
+\begin{enumerate}
+  \item 安装 \texttt{拍摄端手机版.apk}，首次启动允许相机权限。
+  \item \textbf{保持 MiniCam 在前台、屏幕常亮}（退后台/锁屏后 CameraX 解绑，预览不再更新）。
+  \item 记下界面显示的 IP:端口（端口固定 8765）。
+\end{enumerate}
+
+\subsection{第 3 步：计算端手机 Termux}
+
+\begin{lstlisting}
+pkg update -y
+pkg install -y openssh python
+pkg install -y ffmpeg        # 可选，做真实解码校验
+termux-setup-storage         # 手机上点“允许”
+termux-wake-lock             # 防休眠保活
+\end{lstlisting}
+
+\subsection{第 4 步：电脑连上 Termux}
+
+手机 Termux 里：
+
+\begin{lstlisting}
+passwd               # 设个密码，自己记住，输入不回显
+sshd                 # 启动 sshd，默认端口 8022
+whoami               # 记下真实用户名，例如 u0_a123
+\end{lstlisting}
+
+电脑 PowerShell（USB 方式）：
+
+\begin{lstlisting}
+adb devices                        # 状态必须是 device
+adb forward tcp:8022 tcp:8022     # 注意：电脑->手机 SSH 用 forward，不是 reverse
+adb forward --list
+ssh -p 8022 u0_a真实用户名@127.0.0.1
+\end{lstlisting}
+
+ssh-keygen -R "[127.0.0.1]:8022"
+
+第一次连接输入 \texttt{yes} 信任主机密钥，再输 \texttt{passwd} 设的密码。如果 Wi-Fi 可直连，也可以 \texttt{ssh -p 8022 用户名@手机IP}。
+
+\begin{notebox}
+本次踩坑：\texttt{adb reverse tcp:8022 tcp:8022} 是让\textbf{手机}监听 8022，会给“手机访问电脑”用；手机自身的 sshd 已经占了 8022，所以报 \texttt{Address already in use}。电脑连手机要用 \texttt{adb forward}。
+\end{notebox}
+
+\subsection{第 5 步：把代码拷进 Termux}
+
+电脑上：
+
+\begin{lstlisting}
+cd C:\Project\双机通信机械臂
+adb push .\termux /sdcard/Download/termux
+\end{lstlisting}
+
+Termux 里：
+
+\begin{lstlisting}
+mkdir -p ~/minicam
+cp -r ~/storage/downloads/termux/* ~/minicam/
+cd ~/minicam
+\end{lstlisting}
+
+\subsection{第 6 步：离线自测}
+
+\begin{lstlisting}
+python selftest.py
+\end{lstlisting}
+
+预期最后 \texttt{RESULT passed=20 failed=0}。
+注意：Mock 的 mp4 是假的（只有 \texttt{ftyp} 和 \texttt{mdat}），所以 selftest 对 Mock 强制关掉 ffprobe；真机 \texttt{record} 默认开启 ffprobe。
+
+\subsection{第 6.5 步：拍摄端版本与鉴权}
+
+\begin{itemize}
+  \item \textbf{0.2.0}：无鉴权，直接连即可。
+  \item \textbf{0.7.0+}：除 \texttt{/v1/auth/login}、\texttt{/v1/auth/logout} 外所有 \texttt{/v1/*} 都要 \texttt{X-Session-Token}。本工具会自动登录，只需先设置管理员密码（出厂 \texttt{123456}，建议改掉）：
+\end{itemize}
+
+\begin{lstlisting}
+export MINICAM_PASSWORD=123456
+# 或在子命令前加 --password 123456
+\end{lstlisting}
+
+单会话注意：同一时刻只能有一个控制端会话。\texttt{live}、\texttt{observe}、识别服务、\texttt{record} 若各自登录，后登录的会顶掉先登录的（先登录的收到 \texttt{401 SESSION\_REPLACED}，本工具不会自动抢回）。并发使用时要让一个进程持有 token 统一调度，或同一时刻只跑一个控制进程。
+
+\subsection{第 7 步：确认双机网络可达}
+
+先确认两台手机在\textbf{同一个可互通的 Wi-Fi 或热点}（见第 8 节），在 Termux 里：
+
+\begin{lstlisting}
+ping -c 2 拍摄端IP
+\end{lstlisting}
+
+\texttt{ping} 通了才往下。然后：
+
+\begin{lstlisting}
+export MINICAM_HOST=10.185.248.58      # 换成你拍摄端实际可达的 IP
+export MINICAM_OUT_DIR=~/minicam/runs
+python minicam.py health
+python minicam.py preview
+python minicam.py record --task t20261218 --segment s001 --duration-ms 10000
+\end{lstlisting}
+
+\texttt{health} 的 \texttt{ok:true} $\rightarrow$ \texttt{preview} 的 \texttt{ok:true} $\rightarrow$ \texttt{record} 的 \texttt{ok:true}，再换 \texttt{segment\_id} 录下一条。
+
+\subsection{第 8 步：取回证据与视频}
+
+Termux：
+
+\begin{lstlisting}
+latest=$(ls -dt ~/minicam/runs/record-* | head -n 1)
+cat "$latest/summary.json"
+cp "$latest"/*.mp4 "$latest"/summary.json ~/storage/downloads/
+\end{lstlisting}
+
+电脑：
+
+\begin{lstlisting}
+adb pull /sdcard/Download/s001.mp4 .\runs\
+start .\runs\s001.mp4
+\end{lstlisting}
+
+（也可以用 \texttt{scp -P 8022} 直接拉 Termux 的家目录，见 \texttt{termux/README.md}。）
+
+
+\section{8. 两种连接、端口与本次网络坑}
+
+{\small
+\begin{longtable}{@{}p{0.109\textwidth}p{0.541\textwidth}p{0.270\textwidth}@{}}
+\toprule
+\textbf{端口} & \textbf{谁在监听} & \textbf{给谁用} \\
+\midrule\endhead
+8022 & 计算端手机 Termux 的 \texttt{sshd} & 电脑 SSH 登录 Termux \\
+8765 & 拍摄端手机 MiniCam 的 \texttt{ServerSocket} & 计算端 HTTP 控制拍摄 \\
+8022（电脑侧） & \texttt{adb forward tcp:8022 tcp:8022} 在电脑本机监听 & 经 USB 转给手机 8022 \\
+\bottomrule
+\end{longtable}}
+
+\subsection{本次网络排错时间线}
+
+\begin{enumerate}
+  \item 计算端连 \texttt{10.51.9.185}（MiniCam 界面显示的地址）$\rightarrow$ \texttt{OSError(113, 'No route to host')}。
+  \item \texttt{ping 10.51.9.185} $\rightarrow$ \texttt{From 10.0.4.2: Time to live exceeded}，100\% 丢包。TTL 超时说明数据包在路由里过不去，两台设备不在同一个可互通子网。
+  \item 换到可达的拍摄端地址 \texttt{10.185.248.58} 后，\texttt{health}、\texttt{preview}、\texttt{record} 全部成功。
+\end{enumerate}
+
+\textbf{教训：}
+
+\begin{itemize}
+  \item 脚本里的 \texttt{CAMERA\_UNREACHABLE} 不是脚本故障，是真实网络不通；先 \texttt{ping} 再怀疑代码。
+  \item 拍摄端显示的 IP 是 App 从网卡里挑的第一个私网 IPv4；手机同时开移动数据时，可能挑到运营商内网地址（也是 10.x），不是 Wi-Fi 地址。\textbf{以系统 Wi-Fi 详情里的 IP 为准}，测试时关掉拍摄端移动数据。
+  \item 同一个 Wi-Fi 下互 ping 不通，常见原因是 AP 隔离；最快的解决办法是\textbf{一台手机开热点，另一台连它}，两者就落在同一子网。
+  \item \texttt{ifconfig} 的 \texttt{Warning: cannot open /proc/net/dev} 是 Android 权限限制，正常，不影响。
+  \item 开热点会切换计算端网络：如果 SSH 是走 Wi-Fi 的，会断；走 USB \texttt{adb forward} 不受影响，或直接在手机屏幕上操作。
+\end{itemize}
+
+
+\section{9. 本次所有踩坑记录（以后照着查）}
+
+{\small
+\begin{longtable}{@{}p{0.299\textwidth}p{0.300\textwidth}p{0.321\textwidth}@{}}
+\toprule
+\textbf{现象} & \textbf{原因} & \textbf{解决 / 教训} \\
+\midrule\endhead
+\texttt{adb reverse tcp:8022 tcp:8022} $\rightarrow$ \texttt{cannot bind listener: Address already in use}；随后 ssh 报 \texttt{Connection refused} & 我把 forward / reverse 方向搞反了；reverse 是让手机监听 8022，被手机上的 sshd 占用 & 电脑连手机 Termux 用 \texttt{adb forward tcp:8022 tcp:8022} \\
+\texttt{ssh\_dispatch\_run\_fatal ... Unknown error} & 密码之后手机端断开：用户名不是 \texttt{whoami} 的输出；或 Termux 在后台/锁屏被系统冻结、sshd 被杀；Android 12+ 子进程限制 & 用 \texttt{whoami} 的真实用户名；\texttt{termux-wake-lock}；保持 Termux 前台；必要时关“停用子进程限制”/\texttt{adb shell settings put global settings\_enable\_monitor\_phantom\_procs false}；用 \texttt{sshd -d -p 8022} 或 \texttt{logcat -s 'sshd:*'} 看日志 \\
+\texttt{pkg update} 报 \texttt{None of the mirrors are accessible} & 手机当时没联网（只有 USB/SSH 通道不等于手机能上网） & 让手机连上能上网的 Wi-Fi/移动数据后再 \texttt{pkg update} \\
+\texttt{pkg install ffmpeg} 报 \texttt{403 Forbidden} & 清华镜像对 ffmpeg 包返回 403；且 ffmpeg 旧版其实已装 & 不影响；\texttt{python} 已装好；\texttt{ffprobe} 旧版真机实测可用（\texttt{ffprobe\_ok:true}）。要升级可 \texttt{termux-change-repo} 换源 \\
+手机 \texttt{selftest.py} 5 个失败，都是 \texttt{FFPROBE\_FAILED} & 手机装了 ffprobe；Mock 的假 mp4 解不出来，被如实判失败 & 不是协议问题；已给 selftest 的 Mock 用例加 \texttt{use\_ffprobe=False}（\texttt{sed} 一行或重拷 \texttt{selftest.py}） \\
+\texttt{No route to host} / \texttt{Time to live exceeded} & 两台手机不在同一子网 / AP 隔离 / MiniCam 显示的是流量地址 & 换可达 IP；同 Wi-Fi；或开热点组网 \\
+\texttt{scp} 报端口错误 & \texttt{ssh} 用小写 \texttt{-p}，\texttt{scp} 用大写 \texttt{-P} & 各自记牢 \\
+\texttt{pkg} 一次贴多行命令 & 多行是按顺序执行的，能跑；但 \texttt{pkg install -y ffmpeg} 失败会让后面看起来怪 & 一条条敲，方便定位 \\
+\bottomrule
+\end{longtable}}
+
+
+\section{10. 常用命令速查}
+
+\subsection{Termux 基础}
+
+\begin{lstlisting}
+pwd                    # 当前目录
+ls -lh                 # 看文件
+cd ~/minicam           # 进目录
+mkdir -p dir           # 建目录
+cp -r 源 目标           # 复制（文件夹加 -r）
+cat 文件               # 看文件内容
+export MINICAM_HOST=IP # 设置环境变量
+echo $MINICAM_HOST     # 看环境变量
+python selftest.py     # 跑脚本
+ping -c 2 IP           # 测试网络
+ffprobe -v error -show_entries format=duration -of default=nw=1 文件.mp4
+termux-wake-lock       # 防休眠
+termux-setup-storage   # 开共享存储
+passwd                 # 设 SSH 密码
+sshd                   # 启动 SSH 服务
+pkill sshd             # 停 SSH 服务
+\end{lstlisting}
+
+\subsection{电脑 PowerShell}
+
+\begin{lstlisting}
+adb devices
+adb push .\termux /sdcard/Download/termux
+adb pull /sdcard/Download/s001.mp4 .\runs\
+adb forward tcp:8022 tcp:8022
+adb forward --list
+adb forward --remove tcp:8022
+ssh -p 8022 用户名@127.0.0.1
+scp -P 8022 -r 用户名@127.0.0.1:minicam/runs/xxx .\runs\
+start .\runs\s001.mp4
+\end{lstlisting}
+
+
+\section{11. 你现在已经掌握的能力}
+
+\begin{itemize}
+  \item 在 Termux 里装 Python 包、跑脚本、设环境变量
+  \item 看懂并设置 \texttt{adb forward}，用 SSH 登录手机 Termux
+  \item 理解 IP、端口、同一局域网、AP 隔离、热点
+  \item 理解 HTTP 请求/回执、状态码、JSON
+  \item 理解 \texttt{request\_id} 幂等、状态机、\texttt{accepted} 不等于完成
+  \item 理解超时/断连为什么不能判成功
+  \item 看懂 sha256、MP4 \texttt{ftyp}、\texttt{ffprobe} 解码校验
+  \item 用 \texttt{health → preview → record} 完成一次真实双机录制并取回原片
+  \item 真机故障复测（重复 segment、断连、权限拒绝）
+  \item 计算端高通型号/系统/推理后端/温升记录
+  \item 第二台不同型号拍摄手机；iOS 空项
+  \item 视觉跟踪、构图就绪、云台、自动剪辑、换盒盲测
+\end{itemize}
+
+
+\section{12. 下一步和学习路线}
+
+\subsection{马上做}
+\begin{enumerate}
+  \item 把 s001 证据拉回电脑看片。
+  \item 换 \texttt{s002} 再录一条，确认可重复。
+  \item 补算计算端信息（\texttt{getprop ro.soc.model} 等）。
+  \item 真机故障用例：重复 \texttt{segment} $\rightarrow$ 409；录制中断 Wi-Fi $\rightarrow$ \texttt{link\_lost}；撤相机权限 $\rightarrow$ 403。
+\end{enumerate}
+
+\subsection{之后按任务书}
+\begin{itemize}
+  \item 第 2 周：样机装配、手机固定、取景标定、正面/侧面实拍。
+  \item 第 3 周：视觉跟踪与“构图就绪”、自动剪辑拼接、五轮预演（权限拒绝、超时、断连各一次）。
+  \item 第 4 周：换盒盲测 5 次，至少 4 次 10--20 秒可播放短片，正面商标/侧面纹理各清晰 $\ge$2 秒。
+\end{itemize}
+
+\subsection{想进一步学}
+\begin{itemize}
+  \item 先重读本教程第 5 节，对照 \texttt{minicam\_lib.py} 里的 \texttt{record\_clip} 函数看一遍。
+  \item 想懂 HTTP：\texttt{python minicam.py status}，打开生成的 \texttt{messages.jsonl} / \texttt{receipts.jsonl} / \texttt{status.jsonl} 对照着看。
+  \item 想懂网络：两个手机互相 \texttt{ping}、\texttt{ping} 错 IP、开热点再 \texttt{ping}，亲自制造一次 \texttt{No route to host}。
+  \item 想懂 Python：从 \texttt{minicam.py} 的 \texttt{cmd\_health} 开始读，再到 \texttt{MiniCamClient.request}，最后读 \texttt{record\_clip}。
+\end{itemize}
+
+
+\section{附：本次实际验证范围（防止夸大）}
+
+\begin{itemize}
+  \item 已在 Windows（Python 3.12）跑通 \texttt{selftest.py}：20/20；真机（计算端 Termux Python 3.14.10 + 拍摄端 Redmi 2312DRA50C Android 16 / MiniCam 0.2.0）完成 \texttt{health}、\texttt{preview}、\texttt{record} 一次成功；ESP-IDF v6.1.1 在纯英文路径下编译 \texttt{esp/heartbeat} 通过（目标 esp32），\textbf{ESP 实物已连上计算端热点并确认 Termux \texttt{esp\_link.py} 连通（2026-12-25）}，舵机/云台控制尚未接入。0.7.0 鉴权（自动登录/token/单会话/429）仅在 Mock 上验证，\textbf{尚未在真实 0.7.0 手机上跑}。
+  \item 手机端 \texttt{selftest.py} 修补后是否已重跑 20/20，以你实际重跑结果为准（修补前是 9/14，5 个失败全是 ffprobe 对假文件的校验；新增用例：连续帧生成/seq 去重、\texttt{observe} 落盘帧+索引、\texttt{observe} 断连、\texttt{live} 预览服务接口、\texttt{esp\_link} ping/UDP 心跳解析与 discover、0.7.0 鉴权登录/token/单会话/429）。
+  \item 尚未完成：真机故障用例留证、计算端设备/温升记录、第二台不同型号手机、视觉/云台/剪辑/换盒盲测。
+  \item Mock 的 mp4 是假文件，不能作为验收原片；\texttt{selftest} 通过不等于整机验收通过。
+\end{itemize}
+\end{document}

@@ -1,0 +1,1101 @@
+[
+ {
+  "path": "dataset/test/Packages/Soyghurt/Alpro-Blueberry-Soyghurt/Alpro-Blueberry-Soyghurt_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Soyghurt/Alpro-Blueberry-Soyghurt/Alpro-Blueberry-Soyghurt_001.jpg",
+  "blob": "d216c338c52efbfb4b44fc4a6df8f6c80c914ea4",
+  "local": "tmp/grocery/Alpro-Blueberry-Soyghurt_001.jpg",
+  "split": "val"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Soyghurt/Alpro-Blueberry-Soyghurt/Alpro-Blueberry-Soyghurt_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Soyghurt/Alpro-Blueberry-Soyghurt/Alpro-Blueberry-Soyghurt_Iconic.jpg",
+  "blob": "90a7cbea72ccded116d0c2b72d3787a1d6953cf7",
+  "local": "tmp/grocery/Alpro-Blueberry-Soyghurt_Iconic.jpg",
+  "split": "val"
+ },
+ {
+  "path": "dataset/test/Packages/Soy-Milk/Alpro-Fresh-Soy-Milk/Alpro-Fresh-Soy-Milk_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Soy-Milk/Alpro-Fresh-Soy-Milk/Alpro-Fresh-Soy-Milk_001.jpg",
+  "blob": "f9d0c8bdf7b446afabffd125a47c1bfdbc283800",
+  "local": "tmp/grocery/Alpro-Fresh-Soy-Milk_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "sample_images/iconic/Alpro-Fresh-Soy-Milk_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/sample_images/iconic/Alpro-Fresh-Soy-Milk_Iconic.jpg",
+  "blob": "d7853e6dd62527322228cb639d5bc6defa4faf70",
+  "local": "tmp/grocery/Alpro-Fresh-Soy-Milk_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Soy-Milk/Alpro-Shelf-Soy-Milk/Alpro-Shelf-Soy-Milk_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Soy-Milk/Alpro-Shelf-Soy-Milk/Alpro-Shelf-Soy-Milk_001.jpg",
+  "blob": "f1f71d19c35cfc9b19bd2182464f61a3862c9c35",
+  "local": "tmp/grocery/Alpro-Shelf-Soy-Milk_001.jpg",
+  "split": "test"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Soy-Milk/Alpro-Shelf-Soy-Milk/Alpro-Shelf-Soy-Milk_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Soy-Milk/Alpro-Shelf-Soy-Milk/Alpro-Shelf-Soy-Milk_Iconic.jpg",
+  "blob": "6d9f451912039fdcdd6c38f8ca2b356be004e3b3",
+  "local": "tmp/grocery/Alpro-Shelf-Soy-Milk_Iconic.jpg",
+  "split": "unused"
+ },
+ {
+  "path": "dataset/test/Packages/Soyghurt/Alpro-Vanilla-Soyghurt/Alpro-Vanilla-Soyghurt_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Soyghurt/Alpro-Vanilla-Soyghurt/Alpro-Vanilla-Soyghurt_001.jpg",
+  "blob": "95419e21345583390405c39a678632abf3da6d7e",
+  "local": "tmp/grocery/Alpro-Vanilla-Soyghurt_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Soyghurt/Alpro-Vanilla-Soyghurt/Alpro-Vanilla-Soyghurt_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Soyghurt/Alpro-Vanilla-Soyghurt/Alpro-Vanilla-Soyghurt_Iconic.jpg",
+  "blob": "a83ec5ea04ef39299f757e3ec15585c4f8cfe73f",
+  "local": "tmp/grocery/Alpro-Vanilla-Soyghurt_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Milk/Arla-Ecological-Medium-Fat-Milk/Arla-Ecological-Medium-Fat-Milk_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Milk/Arla-Ecological-Medium-Fat-Milk/Arla-Ecological-Medium-Fat-Milk_001.jpg",
+  "blob": "bb7d945c9cd3f9c891d55d4a4b6927f073f75455",
+  "local": "tmp/grocery/Arla-Ecological-Medium-Fat-Milk_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Milk/Arla-Ecological-Medium-Fat-Milk/Arla-Ecological-Medium-Fat-Milk_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Milk/Arla-Ecological-Medium-Fat-Milk/Arla-Ecological-Medium-Fat-Milk_Iconic.jpg",
+  "blob": "990aad2274438d35cb0767d3084686ecd50118d4",
+  "local": "tmp/grocery/Arla-Ecological-Medium-Fat-Milk_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Sour-Cream/Arla-Ecological-Sour-Cream/Arla-Ecological-Sour-Cream_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Sour-Cream/Arla-Ecological-Sour-Cream/Arla-Ecological-Sour-Cream_001.jpg",
+  "blob": "58f0064936bbe32fe1ed81a9b0f1024d45064154",
+  "local": "tmp/grocery/Arla-Ecological-Sour-Cream_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Sour-Cream/Arla-Ecological-Sour-Cream/Arla-Ecological-Sour-Cream_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Sour-Cream/Arla-Ecological-Sour-Cream/Arla-Ecological-Sour-Cream_Iconic.jpg",
+  "blob": "320a4f4db06fa727de463846f7c0524179dccce6",
+  "local": "tmp/grocery/Arla-Ecological-Sour-Cream_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Milk/Arla-Lactose-Medium-Fat-Milk/Arla-Lactose-Medium-Fat-Milk_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Milk/Arla-Lactose-Medium-Fat-Milk/Arla-Lactose-Medium-Fat-Milk_001.jpg",
+  "blob": "903f57b44f7539cb64c44514d15266d87654ea0f",
+  "local": "tmp/grocery/Arla-Lactose-Medium-Fat-Milk_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Milk/Arla-Lactose-Medium-Fat-Milk/Arla-Lactose-Medium-Fat-Milk_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Milk/Arla-Lactose-Medium-Fat-Milk/Arla-Lactose-Medium-Fat-Milk_Iconic.jpg",
+  "blob": "e0732adc8baa596587e26cd455e61ee876529fee",
+  "local": "tmp/grocery/Arla-Lactose-Medium-Fat-Milk_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Milk/Arla-Medium-Fat-Milk/Arla-Medium-Fat-Milk_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Milk/Arla-Medium-Fat-Milk/Arla-Medium-Fat-Milk_001.jpg",
+  "blob": "21e7677726081adfdb5bc1bbaa1b8e45a136f20b",
+  "local": "tmp/grocery/Arla-Medium-Fat-Milk_001.jpg",
+  "split": "test"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Milk/Arla-Medium-Fat-Milk/Arla-Medium-Fat-Milk_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Milk/Arla-Medium-Fat-Milk/Arla-Medium-Fat-Milk_Iconic.jpg",
+  "blob": "b2aeb038e984ef4f5e44fdd05ec0d31091f0d5e5",
+  "local": "tmp/grocery/Arla-Medium-Fat-Milk_Iconic.jpg",
+  "split": "unused"
+ },
+ {
+  "path": "dataset/test/Packages/Yoghurt/Arla-Mild-Vanilla-Yoghurt/Arla-Mild-Vanilla-Yoghurt_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Yoghurt/Arla-Mild-Vanilla-Yoghurt/Arla-Mild-Vanilla-Yoghurt_001.jpg",
+  "blob": "4a6619695a481debbebdbe3561bdd96314ac2b0c",
+  "local": "tmp/grocery/Arla-Mild-Vanilla-Yoghurt_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Yoghurt/Arla-Mild-Vanilla-Yoghurt/Arla-Mild-Vanilla-Yoghurt_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Yoghurt/Arla-Mild-Vanilla-Yoghurt/Arla-Mild-Vanilla-Yoghurt_Iconic.jpg",
+  "blob": "ebce98ce2a1990aa45727fb970192692d2a86f78",
+  "local": "tmp/grocery/Arla-Mild-Vanilla-Yoghurt_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Yoghurt/Arla-Natural-Mild-Low-Fat-Yoghurt/Arla-Natural-Mild-Low-Fat-Yoghurt_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Yoghurt/Arla-Natural-Mild-Low-Fat-Yoghurt/Arla-Natural-Mild-Low-Fat-Yoghurt_001.jpg",
+  "blob": "2fa6476c0a30fcd4eb68bd7e065b6ce5dd2d01cb",
+  "local": "tmp/grocery/Arla-Natural-Mild-Low-Fat-Yoghurt_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Yoghurt/Arla-Natural-Mild-Low-Fat-Yoghurt/Arla-Natural-Mild-Low-Fat-Yoghurt_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Yoghurt/Arla-Natural-Mild-Low-Fat-Yoghurt/Arla-Natural-Mild-Low-Fat-Yoghurt_Iconic.jpg",
+  "blob": "568ed0898919e57f1cc6e3ccf528e183172bc7eb",
+  "local": "tmp/grocery/Arla-Natural-Mild-Low-Fat-Yoghurt_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Yoghurt/Arla-Natural-Yoghurt/Arla-Natural-Yoghurt_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Yoghurt/Arla-Natural-Yoghurt/Arla-Natural-Yoghurt_001.jpg",
+  "blob": "0750313f5b17edc45ddc6cc77c33bdc95298d6ac",
+  "local": "tmp/grocery/Arla-Natural-Yoghurt_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Yoghurt/Arla-Natural-Yoghurt/Arla-Natural-Yoghurt_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Yoghurt/Arla-Natural-Yoghurt/Arla-Natural-Yoghurt_Iconic.jpg",
+  "blob": "8f64010b0adc01c3dbf94d95dc579642cc52e67a",
+  "local": "tmp/grocery/Arla-Natural-Yoghurt_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Sour-Cream/Arla-Sour-Cream/Arla-Sour-Cream_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Sour-Cream/Arla-Sour-Cream/Arla-Sour-Cream_001.jpg",
+  "blob": "a717b7cea5ef3fec8dbcfb4c57976ac72dcac1cc",
+  "local": "tmp/grocery/Arla-Sour-Cream_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Sour-Cream/Arla-Sour-Cream/Arla-Sour-Cream_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Sour-Cream/Arla-Sour-Cream/Arla-Sour-Cream_Iconic.jpg",
+  "blob": "96b84548c604becc68f28719db27b5a2a60a1394",
+  "local": "tmp/grocery/Arla-Sour-Cream_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Sour-Milk/Arla-Sour-Milk/Arla-Sour-Milk_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Sour-Milk/Arla-Sour-Milk/Arla-Sour-Milk_001.jpg",
+  "blob": "6928ae4de909046a8b7da0421f798f05e96a82b8",
+  "local": "tmp/grocery/Arla-Sour-Milk_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Sour-Milk/Arla-Sour-Milk/Arla-Sour-Milk_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Sour-Milk/Arla-Sour-Milk/Arla-Sour-Milk_Iconic.jpg",
+  "blob": "f53e44a6e1d79f08206bd0ed1459bfd60b88315e",
+  "local": "tmp/grocery/Arla-Sour-Milk_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Milk/Arla-Standard-Milk/Arla-Standard-Milk_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Milk/Arla-Standard-Milk/Arla-Standard-Milk_001.jpg",
+  "blob": "db3c6e41d37c905c3de7ba61316bd374840340be",
+  "local": "tmp/grocery/Arla-Standard-Milk_001.jpg",
+  "split": "val"
+ },
+ {
+  "path": "sample_images/iconic/Arla-Standard-Milk_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/sample_images/iconic/Arla-Standard-Milk_Iconic.jpg",
+  "blob": "9ad5c92dde438578d9f0f634c6b3bd12a4298af1",
+  "local": "tmp/grocery/Arla-Standard-Milk_Iconic.jpg",
+  "split": "val"
+ },
+ {
+  "path": "dataset/train/Fruit/Pear/Anjou/Anjou_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Pear/Anjou/Anjou_001.jpg",
+  "blob": "05b9a43abf7b772d6a1ac3b25a2cc68b929e0215",
+  "local": "tmp/grocery/background/Anjou_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Asparagus/Asparagus_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Asparagus/Asparagus_001.jpg",
+  "blob": "6e829d625c892c3dc0927ce6e7917d0306a71662",
+  "local": "tmp/grocery/background/Asparagus_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Aubergine/Aubergine_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Aubergine/Aubergine_001.jpg",
+  "blob": "94151231a7b3f1dc8a522ca8ca89f2a2e93776fd",
+  "local": "tmp/grocery/background/Aubergine_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Avocado/Avocado_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Avocado/Avocado_001.jpg",
+  "blob": "4e3315b1e49e92e54ccf7d7fe598784fb4257ed0",
+  "local": "tmp/grocery/background/Avocado_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Banana/Banana_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Banana/Banana_001.jpg",
+  "blob": "a06f2e6a0d971f7fb5dfd924a52aef7d72ec88d9",
+  "local": "tmp/grocery/background/Banana_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Tomato/Beef-Tomato/Beef-Tomato_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Tomato/Beef-Tomato/Beef-Tomato_001.jpg",
+  "blob": "4a45cee1149d004f326acfd29525bc4f21bd5219",
+  "local": "tmp/grocery/background/Beef-Tomato_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Brown-Cap-Mushroom/Brown-Cap-Mushroom_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Brown-Cap-Mushroom/Brown-Cap-Mushroom_001.jpg",
+  "blob": "b3ef05e23d49f0cf2b532620bc484d5869d36408",
+  "local": "tmp/grocery/background/Brown-Cap-Mushroom_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Cabbage/Cabbage_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Cabbage/Cabbage_001.jpg",
+  "blob": "aef7d201da92aed557a2fc7083215535f6d9f915",
+  "local": "tmp/grocery/background/Cabbage_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Melon/Cantaloupe/Cantaloupe_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Melon/Cantaloupe/Cantaloupe_001.jpg",
+  "blob": "e6d2733d06641812e4f721dc3dee530063d65d05",
+  "local": "tmp/grocery/background/Cantaloupe_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Carrots/Carrots_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Carrots/Carrots_001.jpg",
+  "blob": "dad1c171cf708f0918897abb27666beabafa7400",
+  "local": "tmp/grocery/background/Carrots_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Pear/Conference/Conference_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Pear/Conference/Conference_001.jpg",
+  "blob": "43af97e302e8a194b43b4a843c4c2aaf7ec90053",
+  "local": "tmp/grocery/background/Conference_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Cucumber/Cucumber_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Cucumber/Cucumber_001.jpg",
+  "blob": "3788c0379191af7a782fcecfe55fd9448d41e41d",
+  "local": "tmp/grocery/background/Cucumber_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Potato/Floury-Potato/Floury-Potato_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Potato/Floury-Potato/Floury-Potato_001.jpg",
+  "blob": "bbcfffa89b5fe80930b91ed3300de84723a110ee",
+  "local": "tmp/grocery/background/Floury-Potato_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Melon/Galia-Melon/Galia-Melon_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Melon/Galia-Melon/Galia-Melon_001.jpg",
+  "blob": "58a124606de69c1ef1a84b52d003121debed5c19",
+  "local": "tmp/grocery/background/Galia-Melon_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Garlic/Garlic_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Garlic/Garlic_001.jpg",
+  "blob": "5cabd7060ffa9044af27a84dd4b02f091188c597",
+  "local": "tmp/grocery/background/Garlic_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Ginger/Ginger_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Ginger/Ginger_001.jpg",
+  "blob": "96999e290923407851fd8688694b4272aeaeeb5b",
+  "local": "tmp/grocery/background/Ginger_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Apple/Golden-Delicious/Golden-Delicious_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Apple/Golden-Delicious/Golden-Delicious_001.jpg",
+  "blob": "7d6f5c9dbf8c5ecff989fe4a9c56164fe89d10e6",
+  "local": "tmp/grocery/background/Golden-Delicious_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Apple/Granny-Smith/Granny-Smith_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Apple/Granny-Smith/Granny-Smith_001.jpg",
+  "blob": "5748ee0d09191806fd0f6dd7fc7fb05508367be8",
+  "local": "tmp/grocery/background/Granny-Smith_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Pepper/Green-Bell-Pepper/Green-Bell-Pepper_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Pepper/Green-Bell-Pepper/Green-Bell-Pepper_001.jpg",
+  "blob": "f9d00472223e6bb38046fdfb21a4b0aee3f173a8",
+  "local": "tmp/grocery/background/Green-Bell-Pepper_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Melon/Honeydew-Melon/Honeydew-Melon_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Melon/Honeydew-Melon/Honeydew-Melon_001.jpg",
+  "blob": "2e2bff8de3065dd712fb32224fc889b176244b53",
+  "local": "tmp/grocery/background/Honeydew-Melon_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Pear/Kaiser/Kaiser_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Pear/Kaiser/Kaiser_001.jpg",
+  "blob": "2f330b6f15b9fd049285d55f7eb61fc42afbe7da",
+  "local": "tmp/grocery/background/Kaiser_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Kiwi/Kiwi_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Kiwi/Kiwi_001.jpg",
+  "blob": "22cfe42e0383cf9c4e3537760e8c57a8f7a2c1dd",
+  "local": "tmp/grocery/background/Kiwi_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Leek/Leek_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Leek/Leek_001.jpg",
+  "blob": "7e7b785e94348290ca4d20143b5eee9c95a81dad",
+  "local": "tmp/grocery/background/Leek_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Lemon/Lemon_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Lemon/Lemon_001.jpg",
+  "blob": "7cf22f46108bfb8980318fe1e0cb19256dd26d08",
+  "local": "tmp/grocery/background/Lemon_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Lime/Lime_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Lime/Lime_001.jpg",
+  "blob": "2cfe2e46e560b602305cad48926c7232880b358e",
+  "local": "tmp/grocery/background/Lime_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Mango/Mango_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Mango/Mango_001.jpg",
+  "blob": "8459419907a32804c22eaae1f2047b50df17c3dd",
+  "local": "tmp/grocery/background/Mango_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Nectarine/Nectarine_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Nectarine/Nectarine_001.jpg",
+  "blob": "d9b9b42436df3257bd2f544178e6a92f07c986c9",
+  "local": "tmp/grocery/background/Nectarine_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Pepper/Orange-Bell-Pepper/Orange-Bell-Pepper_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Pepper/Orange-Bell-Pepper/Orange-Bell-Pepper_001.jpg",
+  "blob": "1dc461eec08c56181a95380cd3681665e283e694",
+  "local": "tmp/grocery/background/Orange-Bell-Pepper_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Orange/Orange_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Orange/Orange_001.jpg",
+  "blob": "1241cb80784560c84c2d6c9a2203cca5eead0019",
+  "local": "tmp/grocery/background/Orange_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Papaya/Papaya_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Papaya/Papaya_001.jpg",
+  "blob": "97daeffa4514f533b0069ffc56478190c6479f31",
+  "local": "tmp/grocery/background/Papaya_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Passion-Fruit/Passion-Fruit_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Passion-Fruit/Passion-Fruit_001.jpg",
+  "blob": "40e9f17aa40f2d900bb7399983d239952ccf0267",
+  "local": "tmp/grocery/background/Passion-Fruit_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Peach/Peach_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Peach/Peach_001.jpg",
+  "blob": "9a16df390f6f95674b39a083233f054415544b1f",
+  "local": "tmp/grocery/background/Peach_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Pineapple/Pineapple_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Pineapple/Pineapple_001.jpg",
+  "blob": "f589189b9813218ea5b106c9063c3daeb75366ff",
+  "local": "tmp/grocery/background/Pineapple_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Apple/Pink-Lady/Pink-Lady_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Apple/Pink-Lady/Pink-Lady_001.jpg",
+  "blob": "ac13742f2895ac7f97d2aacb365a5449240630b5",
+  "local": "tmp/grocery/background/Pink-Lady_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Plum/Plum_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Plum/Plum_001.jpg",
+  "blob": "4b32de958eb411fdf1cb49c92e6123814f008f7a",
+  "local": "tmp/grocery/background/Plum_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Pomegranate/Pomegranate_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Pomegranate/Pomegranate_001.jpg",
+  "blob": "85bc2fc416ae9ef6700ece5c15fd288c01a6a46f",
+  "local": "tmp/grocery/background/Pomegranate_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Red-Beet/Red-Beet_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Red-Beet/Red-Beet_001.jpg",
+  "blob": "96d51cb2c4dce62cb23a840be4dc6c5dc9978a7c",
+  "local": "tmp/grocery/background/Red-Beet_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Pepper/Red-Bell-Pepper/Red-Bell-Pepper_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Pepper/Red-Bell-Pepper/Red-Bell-Pepper_001.jpg",
+  "blob": "b490fe1c3e7b51b8d4165d645bdd801fdcc56a17",
+  "local": "tmp/grocery/background/Red-Bell-Pepper_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Apple/Red-Delicious/Red-Delicious_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Apple/Red-Delicious/Red-Delicious_001.jpg",
+  "blob": "4f96b703642fc6e0267664a38c222e4a07e37a39",
+  "local": "tmp/grocery/background/Red-Delicious_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Red-Grapefruit/Red-Grapefruit_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Red-Grapefruit/Red-Grapefruit_001.jpg",
+  "blob": "52bd42018af48f499c381398cfb3e9f870e801e1",
+  "local": "tmp/grocery/background/Red-Grapefruit_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Tomato/Regular-Tomato/Regular-Tomato_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Tomato/Regular-Tomato/Regular-Tomato_001.jpg",
+  "blob": "54f48881ea017430afa650e9b3025d4aa58e668f",
+  "local": "tmp/grocery/background/Regular-Tomato_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Apple/Royal-Gala/Royal-Gala_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Apple/Royal-Gala/Royal-Gala_001.jpg",
+  "blob": "d465eca156fbd4ae3ef8266ecf2d4cf333c29e2e",
+  "local": "tmp/grocery/background/Royal-Gala_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Satsumas/Satsumas_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Satsumas/Satsumas_001.jpg",
+  "blob": "5dfdb23546f228988dbf4652b9dc66eb3184b4bd",
+  "local": "tmp/grocery/background/Satsumas_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Potato/Solid-Potato/Solid-Potato_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Potato/Solid-Potato/Solid-Potato_001.jpg",
+  "blob": "acb0399005da44c7433784da63762fd9358e8b48",
+  "local": "tmp/grocery/background/Solid-Potato_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Potato/Sweet-Potato/Sweet-Potato_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Potato/Sweet-Potato/Sweet-Potato_001.jpg",
+  "blob": "f24370a6043a7802d44875b404ad280333adcfdf",
+  "local": "tmp/grocery/background/Sweet-Potato_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Tomato/Vine-Tomato/Vine-Tomato_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Tomato/Vine-Tomato/Vine-Tomato_001.jpg",
+  "blob": "9d32047b551f8db4ff01be1d66adf9f09f48b1c8",
+  "local": "tmp/grocery/background/Vine-Tomato_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Fruit/Melon/Watermelon/Watermelon_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Fruit/Melon/Watermelon/Watermelon_001.jpg",
+  "blob": "615e728de0185cfe002e2f7c7660a8922d1eb93c",
+  "local": "tmp/grocery/background/Watermelon_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Pepper/Yellow-Bell-Pepper/Yellow-Bell-Pepper_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Pepper/Yellow-Bell-Pepper/Yellow-Bell-Pepper_001.jpg",
+  "blob": "0bcd4fb8bb54b97bd66ab9918d93e26b60dcd748",
+  "local": "tmp/grocery/background/Yellow-Bell-Pepper_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Onion/Yellow-Onion/Yellow-Onion_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Onion/Yellow-Onion/Yellow-Onion_001.jpg",
+  "blob": "df40637018130f7024c147d1af2e06edc464bc75",
+  "local": "tmp/grocery/background/Yellow-Onion_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/train/Vegetables/Zucchini/Zucchini_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/train/Vegetables/Zucchini/Zucchini_001.jpg",
+  "blob": "623e635651805a59821b1f5eca9e8cc05de5450c",
+  "local": "tmp/grocery/background/Zucchini_001.jpg",
+  "split": "train-negative"
+ },
+ {
+  "path": "dataset/test/Packages/Juice/Bravo-Apple-Juice/Bravo-Apple-Juice_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Juice/Bravo-Apple-Juice/Bravo-Apple-Juice_001.jpg",
+  "blob": "6e770bf21f562d3705e55c8b50c844dcf7af642d",
+  "local": "tmp/grocery/Bravo-Apple-Juice_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Juice/Bravo-Apple-Juice/Bravo-Apple-Juice_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Juice/Bravo-Apple-Juice/Bravo-Apple-Juice_Iconic.jpg",
+  "blob": "a3598c6b3833d81f1d821ca173c7027a3f184570",
+  "local": "tmp/grocery/Bravo-Apple-Juice_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Juice/Bravo-Orange-Juice/Bravo-Orange-Juice_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Juice/Bravo-Orange-Juice/Bravo-Orange-Juice_001.jpg",
+  "blob": "e39dfe47477f53f9f8e77a8c5a1b76d2ccdf9144",
+  "local": "tmp/grocery/Bravo-Orange-Juice_001.jpg",
+  "split": "test"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Juice/Bravo-Orange-Juice/Bravo-Orange-Juice_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Juice/Bravo-Orange-Juice/Bravo-Orange-Juice_Iconic.jpg",
+  "blob": "6d5c316126513c8379d0367545053c743c6cfe23",
+  "local": "tmp/grocery/Bravo-Orange-Juice_Iconic.jpg",
+  "split": "unused"
+ },
+ {
+  "path": "dataset/test/Packages/Soy-Milk/Alpro-Shelf-Soy-Milk/Alpro-Shelf-Soy-Milk_002.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Soy-Milk/Alpro-Shelf-Soy-Milk/Alpro-Shelf-Soy-Milk_002.jpg",
+  "blob": "6d47f82a50e3d0dbeb117e818460c1dfb24969f7",
+  "local": "tmp/grocery/check/Alpro-Shelf-Soy-Milk_002.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Packages/Soy-Milk/Alpro-Shelf-Soy-Milk/Alpro-Shelf-Soy-Milk_003.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Soy-Milk/Alpro-Shelf-Soy-Milk/Alpro-Shelf-Soy-Milk_003.jpg",
+  "blob": "e6c54435b94e17e877a09c28127f0655317891f3",
+  "local": "tmp/grocery/check/Alpro-Shelf-Soy-Milk_003.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Packages/Soy-Milk/Alpro-Shelf-Soy-Milk/Alpro-Shelf-Soy-Milk_004.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Soy-Milk/Alpro-Shelf-Soy-Milk/Alpro-Shelf-Soy-Milk_004.jpg",
+  "blob": "33f186fcea64cd04fc627cc5a55126fed9f3ed42",
+  "local": "tmp/grocery/check/Alpro-Shelf-Soy-Milk_004.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Packages/Milk/Arla-Medium-Fat-Milk/Arla-Medium-Fat-Milk_002.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Milk/Arla-Medium-Fat-Milk/Arla-Medium-Fat-Milk_002.jpg",
+  "blob": "6f3425667398db150e347c0f0fadbb8e9f4aa501",
+  "local": "tmp/grocery/check/Arla-Medium-Fat-Milk_002.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Packages/Milk/Arla-Medium-Fat-Milk/Arla-Medium-Fat-Milk_003.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Milk/Arla-Medium-Fat-Milk/Arla-Medium-Fat-Milk_003.jpg",
+  "blob": "68089f04d8277708c0de8adfa09bfbfd73ad8235",
+  "local": "tmp/grocery/check/Arla-Medium-Fat-Milk_003.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Packages/Milk/Arla-Medium-Fat-Milk/Arla-Medium-Fat-Milk_004.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Milk/Arla-Medium-Fat-Milk/Arla-Medium-Fat-Milk_004.jpg",
+  "blob": "49717c1a3d1206794bacc6ac0e3c0ac4fcfbbb3e",
+  "local": "tmp/grocery/check/Arla-Medium-Fat-Milk_004.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Fruit/Avocado/Avocado_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Fruit/Avocado/Avocado_001.jpg",
+  "blob": "821744ca5d28439c7431a12ebede5aab577ecba3",
+  "local": "tmp/grocery/check/Avocado_001.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Fruit/Banana/Banana_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Fruit/Banana/Banana_001.jpg",
+  "blob": "0910a07254950b6bc9f12a9671433918031902af",
+  "local": "tmp/grocery/check/Banana_001.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Packages/Juice/Bravo-Orange-Juice/Bravo-Orange-Juice_002.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Juice/Bravo-Orange-Juice/Bravo-Orange-Juice_002.jpg",
+  "blob": "8859a18dff3acffe48042fcbe2017a87fca84f5d",
+  "local": "tmp/grocery/check/Bravo-Orange-Juice_002.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Packages/Juice/Bravo-Orange-Juice/Bravo-Orange-Juice_003.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Juice/Bravo-Orange-Juice/Bravo-Orange-Juice_003.jpg",
+  "blob": "54763cb00c7965d1293f0ca784989b5c2b28f9b9",
+  "local": "tmp/grocery/check/Bravo-Orange-Juice_003.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Packages/Juice/Bravo-Orange-Juice/Bravo-Orange-Juice_004.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Juice/Bravo-Orange-Juice/Bravo-Orange-Juice_004.jpg",
+  "blob": "36ff78d55176494f445ed44291e7ca5337e12f68",
+  "local": "tmp/grocery/check/Bravo-Orange-Juice_004.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Fruit/Kiwi/Kiwi_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Fruit/Kiwi/Kiwi_001.jpg",
+  "blob": "f858bac6165a14e6a4a940966b8d83d5d3481d66",
+  "local": "tmp/grocery/check/Kiwi_001.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Fruit/Lemon/Lemon_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Fruit/Lemon/Lemon_001.jpg",
+  "blob": "4af0d12b0eab3e8f472c7e67e56c7181a9a5a107",
+  "local": "tmp/grocery/check/Lemon_001.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Fruit/Mango/Mango_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Fruit/Mango/Mango_001.jpg",
+  "blob": "68ea04e628eb13669de8ce14bd2eaef2d2e01e9b",
+  "local": "tmp/grocery/check/Mango_001.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Packages/Oat-Milk/Oatly-Oat-Milk/Oatly-Oat-Milk_002.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Oat-Milk/Oatly-Oat-Milk/Oatly-Oat-Milk_002.jpg",
+  "blob": "44ef46ce6d9975e3d237c41ea2c8bdb86164f31a",
+  "local": "tmp/grocery/check/Oatly-Oat-Milk_002.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Packages/Oat-Milk/Oatly-Oat-Milk/Oatly-Oat-Milk_003.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Oat-Milk/Oatly-Oat-Milk/Oatly-Oat-Milk_003.jpg",
+  "blob": "37d4363d0d8d0cd6613703ff7d6c37b13f88513a",
+  "local": "tmp/grocery/check/Oatly-Oat-Milk_003.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Packages/Oat-Milk/Oatly-Oat-Milk/Oatly-Oat-Milk_004.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Oat-Milk/Oatly-Oat-Milk/Oatly-Oat-Milk_004.jpg",
+  "blob": "b4566dddf28b18ef2611aae677b4d4c195cb9dd9",
+  "local": "tmp/grocery/check/Oatly-Oat-Milk_004.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Packages/Yoghurt/Yoggi-Strawberry-Yoghurt/Yoggi-Strawberry-Yoghurt_002.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Yoghurt/Yoggi-Strawberry-Yoghurt/Yoggi-Strawberry-Yoghurt_002.jpg",
+  "blob": "f47ed464d6509d6c47b89ebdf5e8b38f25104cdb",
+  "local": "tmp/grocery/check/Yoggi-Strawberry-Yoghurt_002.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Packages/Yoghurt/Yoggi-Strawberry-Yoghurt/Yoggi-Strawberry-Yoghurt_003.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Yoghurt/Yoggi-Strawberry-Yoghurt/Yoggi-Strawberry-Yoghurt_003.jpg",
+  "blob": "4baa1deeb440cca9c2bb61e027c29eff48dd5fd3",
+  "local": "tmp/grocery/check/Yoggi-Strawberry-Yoghurt_003.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Packages/Yoghurt/Yoggi-Strawberry-Yoghurt/Yoggi-Strawberry-Yoghurt_004.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Yoghurt/Yoggi-Strawberry-Yoghurt/Yoggi-Strawberry-Yoghurt_004.jpg",
+  "blob": "777d830a091a2797e3173b7457974c9b9097e942",
+  "local": "tmp/grocery/check/Yoggi-Strawberry-Yoghurt_004.jpg",
+  "split": "audit"
+ },
+ {
+  "path": "dataset/test/Packages/Milk/Garant-Ecological-Medium-Fat-Milk/Garant-Ecological-Medium-Fat-Milk_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Milk/Garant-Ecological-Medium-Fat-Milk/Garant-Ecological-Medium-Fat-Milk_001.jpg",
+  "blob": "7bcec9159e80aa687a0a6fb3eb051de07d00b252",
+  "local": "tmp/grocery/Garant-Ecological-Medium-Fat-Milk_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Milk/Garant-Ecological-Medium-Fat-Milk/Garant-Ecological-Medium-Fat-Milk_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Milk/Garant-Ecological-Medium-Fat-Milk/Garant-Ecological-Medium-Fat-Milk_Iconic.jpg",
+  "blob": "2d77a95e604c8733d8e0af0ca569ac104076fa83",
+  "local": "tmp/grocery/Garant-Ecological-Medium-Fat-Milk_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Milk/Garant-Ecological-Standard-Milk/Garant-Ecological-Standard-Milk_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Milk/Garant-Ecological-Standard-Milk/Garant-Ecological-Standard-Milk_001.jpg",
+  "blob": "5d94bf337774ed564fca1777c915829b34644238",
+  "local": "tmp/grocery/Garant-Ecological-Standard-Milk_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Milk/Garant-Ecological-Standard-Milk/Garant-Ecological-Standard-Milk_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Milk/Garant-Ecological-Standard-Milk/Garant-Ecological-Standard-Milk_Iconic.jpg",
+  "blob": "9d49a2df6913f56b4e4d250df3c12e4012000cd9",
+  "local": "tmp/grocery/Garant-Ecological-Standard-Milk_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Juice/God-Morgon-Apple-Juice/God-Morgon-Apple-Juice_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Juice/God-Morgon-Apple-Juice/God-Morgon-Apple-Juice_001.jpg",
+  "blob": "95d86507b23cdff08afbe75b8982eeccd034630f",
+  "local": "tmp/grocery/God-Morgon-Apple-Juice_001.jpg",
+  "split": "val"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Juice/God-Morgon-Apple-Juice/God-Morgon-Apple-Juice_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Juice/God-Morgon-Apple-Juice/God-Morgon-Apple-Juice_Iconic.jpg",
+  "blob": "026fb4e54b77abd47fc1ce79093b9cb63640cf5d",
+  "local": "tmp/grocery/God-Morgon-Apple-Juice_Iconic.jpg",
+  "split": "val"
+ },
+ {
+  "path": "dataset/test/Packages/Juice/God-Morgon-Orange-Juice/God-Morgon-Orange-Juice_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Juice/God-Morgon-Orange-Juice/God-Morgon-Orange-Juice_001.jpg",
+  "blob": "577136644bb0689c1f23cbfc257442c95939bd14",
+  "local": "tmp/grocery/God-Morgon-Orange-Juice_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Juice/God-Morgon-Orange-Juice/God-Morgon-Orange-Juice_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Juice/God-Morgon-Orange-Juice/God-Morgon-Orange-Juice_Iconic.jpg",
+  "blob": "484b27f99faaebad3dbb39953b754de60796147e",
+  "local": "tmp/grocery/God-Morgon-Orange-Juice_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Juice/God-Morgon-Orange-Red-Grapefruit-Juice/God-Morgon-Orange-Red-Grapefruit-Juice_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Juice/God-Morgon-Orange-Red-Grapefruit-Juice/God-Morgon-Orange-Red-Grapefruit-Juice_001.jpg",
+  "blob": "0611f1a64ccdd481b6f5e4a145a8579a150f0ec7",
+  "local": "tmp/grocery/God-Morgon-Orange-Red-Grapefruit-Juice_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Juice/God-Morgon-Orange-Red-Grapefruit-Juice/God-Morgon-Orange-Red-Grapefruit-Juice_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Juice/God-Morgon-Orange-Red-Grapefruit-Juice/God-Morgon-Orange-Red-Grapefruit-Juice_Iconic.jpg",
+  "blob": "0da900ffa0c1d19aa00cf313fc70545ec35eb42d",
+  "local": "tmp/grocery/God-Morgon-Orange-Red-Grapefruit-Juice_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Juice/God-Morgon-Red-Grapefruit-Juice/God-Morgon-Red-Grapefruit-Juice_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Juice/God-Morgon-Red-Grapefruit-Juice/God-Morgon-Red-Grapefruit-Juice_001.jpg",
+  "blob": "ebc9ea915b7d65fc0f14c484b9a298d5b7d897be",
+  "local": "tmp/grocery/God-Morgon-Red-Grapefruit-Juice_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Juice/God-Morgon-Red-Grapefruit-Juice/God-Morgon-Red-Grapefruit-Juice_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Juice/God-Morgon-Red-Grapefruit-Juice/God-Morgon-Red-Grapefruit-Juice_Iconic.jpg",
+  "blob": "9e15fa48f659f16b834b0c00e2e4385e1efeb47a",
+  "local": "tmp/grocery/God-Morgon-Red-Grapefruit-Juice_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Vegetables/Cabbage/Cabbage_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Vegetables/Cabbage/Cabbage_001.jpg",
+  "blob": "01ca963b10828bf5f70c4ed3a760525887d007af",
+  "local": "tmp/grocery/neg/Cabbage_001.jpg",
+  "split": "audit-negative"
+ },
+ {
+  "path": "dataset/test/Vegetables/Carrots/Carrots_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Vegetables/Carrots/Carrots_001.jpg",
+  "blob": "a8e003a89d5b2b752858c60d15978be73bcb0826",
+  "local": "tmp/grocery/neg/Carrots_001.jpg",
+  "split": "audit-negative"
+ },
+ {
+  "path": "dataset/test/Vegetables/Cucumber/Cucumber_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Vegetables/Cucumber/Cucumber_001.jpg",
+  "blob": "df1dcfa5ef12ca289363d50bda64b5981758cc24",
+  "local": "tmp/grocery/neg/Cucumber_001.jpg",
+  "split": "audit-negative"
+ },
+ {
+  "path": "dataset/test/Vegetables/Garlic/Garlic_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Vegetables/Garlic/Garlic_001.jpg",
+  "blob": "3c87de07241ed6a438c7750fdb2579d301f61f33",
+  "local": "tmp/grocery/neg/Garlic_001.jpg",
+  "split": "audit-negative"
+ },
+ {
+  "path": "dataset/test/Vegetables/Ginger/Ginger_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Vegetables/Ginger/Ginger_001.jpg",
+  "blob": "7f28eb8b525537bb1b39e01e5d4972be4105d3b3",
+  "local": "tmp/grocery/neg/Ginger_001.jpg",
+  "split": "audit-negative"
+ },
+ {
+  "path": "dataset/test/Fruit/Orange/Orange_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Fruit/Orange/Orange_001.jpg",
+  "blob": "2b4d94bf809a94c3a9e951b695b7aebb0846942d",
+  "local": "tmp/grocery/neg/Orange_001.jpg",
+  "split": "audit-negative"
+ },
+ {
+  "path": "dataset/test/Fruit/Papaya/Papaya_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Fruit/Papaya/Papaya_001.jpg",
+  "blob": "40b1578ff67a52c8dd88e1b44fb87dcf24995294",
+  "local": "tmp/grocery/neg/Papaya_001.jpg",
+  "split": "audit-negative"
+ },
+ {
+  "path": "dataset/test/Fruit/Peach/Peach_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Fruit/Peach/Peach_001.jpg",
+  "blob": "ed6a8a19c9d4bf58808268b5ad7c99436585fd35",
+  "local": "tmp/grocery/neg/Peach_001.jpg",
+  "split": "audit-negative"
+ },
+ {
+  "path": "dataset/test/Fruit/Pineapple/Pineapple_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Fruit/Pineapple/Pineapple_001.jpg",
+  "blob": "08db40a9c50c269eb4f98883ad705f04e14d92c8",
+  "local": "tmp/grocery/neg/Pineapple_001.jpg",
+  "split": "audit-negative"
+ },
+ {
+  "path": "dataset/test/Fruit/Plum/Plum_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Fruit/Plum/Plum_001.jpg",
+  "blob": "68fd9c9cc18be82009661c4ebd7d5efd94a706b1",
+  "local": "tmp/grocery/neg/Plum_001.jpg",
+  "split": "audit-negative"
+ },
+ {
+  "path": "dataset/test/Packages/Oatghurt/Oatly-Natural-Oatghurt/Oatly-Natural-Oatghurt_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Oatghurt/Oatly-Natural-Oatghurt/Oatly-Natural-Oatghurt_001.jpg",
+  "blob": "7a3002d2da9585952cedf3c7e09e00e449be3c8a",
+  "local": "tmp/grocery/Oatly-Natural-Oatghurt_001.jpg",
+  "split": "val"
+ },
+ {
+  "path": "sample_images/iconic/Oatly-Natural-Oatghurt_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/sample_images/iconic/Oatly-Natural-Oatghurt_Iconic.jpg",
+  "blob": "b003b5cb5c5e3020f01b3fef0b1a0e345d96ef85",
+  "local": "tmp/grocery/Oatly-Natural-Oatghurt_Iconic.jpg",
+  "split": "val"
+ },
+ {
+  "path": "dataset/test/Packages/Oat-Milk/Oatly-Oat-Milk/Oatly-Oat-Milk_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Oat-Milk/Oatly-Oat-Milk/Oatly-Oat-Milk_001.jpg",
+  "blob": "d4a42cd2834a027cb3db2ca0671c6fdd36292c09",
+  "local": "tmp/grocery/Oatly-Oat-Milk_001.jpg",
+  "split": "test"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Oat-Milk/Oatly-Oat-Milk/Oatly-Oat-Milk_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Oat-Milk/Oatly-Oat-Milk/Oatly-Oat-Milk_Iconic.jpg",
+  "blob": "1782389eeee7ddb33e635f53a57c51397a6a49ca",
+  "local": "tmp/grocery/Oatly-Oat-Milk_Iconic.jpg",
+  "split": "unused"
+ },
+ {
+  "path": "dataset/test/Packages/Juice/Tropicana-Apple-Juice/Tropicana-Apple-Juice_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Juice/Tropicana-Apple-Juice/Tropicana-Apple-Juice_001.jpg",
+  "blob": "c478d8f9638c7522b81d041bbde8dd33b4f07d5d",
+  "local": "tmp/grocery/Tropicana-Apple-Juice_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Juice/Tropicana-Apple-Juice/Tropicana-Apple-Juice_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Juice/Tropicana-Apple-Juice/Tropicana-Apple-Juice_Iconic.jpg",
+  "blob": "bc320491dd812ebd287f3738512088b2d23889f4",
+  "local": "tmp/grocery/Tropicana-Apple-Juice_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Juice/Tropicana-Golden-Grapefruit/Tropicana-Golden-Grapefruit_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Juice/Tropicana-Golden-Grapefruit/Tropicana-Golden-Grapefruit_001.jpg",
+  "blob": "2cdc9e9173b34eed73d3e8ea2456a2e1724fdd72",
+  "local": "tmp/grocery/Tropicana-Golden-Grapefruit_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Juice/Tropicana-Golden-Grapefruit/Tropicana-Golden-Grapefruit_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Juice/Tropicana-Golden-Grapefruit/Tropicana-Golden-Grapefruit_Iconic.jpg",
+  "blob": "d38f11a0df8aeea76d7d2524b9e558cc615266bf",
+  "local": "tmp/grocery/Tropicana-Golden-Grapefruit_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Juice/Tropicana-Juice-Smooth/Tropicana-Juice-Smooth_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Juice/Tropicana-Juice-Smooth/Tropicana-Juice-Smooth_001.jpg",
+  "blob": "21a31277a016abb709cc548a6213d36f3df3ef54",
+  "local": "tmp/grocery/Tropicana-Juice-Smooth_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Juice/Tropicana-Juice-Smooth/Tropicana-Juice-Smooth_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Juice/Tropicana-Juice-Smooth/Tropicana-Juice-Smooth_Iconic.jpg",
+  "blob": "55e93a7e2a3324eabfa06dfad14c048abe4a081b",
+  "local": "tmp/grocery/Tropicana-Juice-Smooth_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Juice/Tropicana-Mandarin-Morning/Tropicana-Mandarin-Morning_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Juice/Tropicana-Mandarin-Morning/Tropicana-Mandarin-Morning_001.jpg",
+  "blob": "19d9cc352e630ff1379d0e9abbeecbd961ef0ebd",
+  "local": "tmp/grocery/Tropicana-Mandarin-Morning_001.jpg",
+  "split": "val"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Juice/Tropicana-Mandarin-Morning/Tropicana-Mandarin-Morning_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Juice/Tropicana-Mandarin-Morning/Tropicana-Mandarin-Morning_Iconic.jpg",
+  "blob": "8172b13616860367191b67f4b9f211f0993c8740",
+  "local": "tmp/grocery/Tropicana-Mandarin-Morning_Iconic.jpg",
+  "split": "val"
+ },
+ {
+  "path": "dataset/test/Packages/Yoghurt/Valio-Vanilla-Yoghurt/Valio-Vanilla-Yoghurt_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Yoghurt/Valio-Vanilla-Yoghurt/Valio-Vanilla-Yoghurt_001.jpg",
+  "blob": "a3cb6903dd45357a551527d0534bb5e4043a85c9",
+  "local": "tmp/grocery/Valio-Vanilla-Yoghurt_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Yoghurt/Valio-Vanilla-Yoghurt/Valio-Vanilla-Yoghurt_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Yoghurt/Valio-Vanilla-Yoghurt/Valio-Vanilla-Yoghurt_Iconic.jpg",
+  "blob": "6ac4292e7528efa923dfdd2e35e6fecd68ede1aa",
+  "local": "tmp/grocery/Valio-Vanilla-Yoghurt_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Yoghurt/Yoggi-Strawberry-Yoghurt/Yoggi-Strawberry-Yoghurt_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Yoghurt/Yoggi-Strawberry-Yoghurt/Yoggi-Strawberry-Yoghurt_001.jpg",
+  "blob": "49d6d7618fffe054f7600738b6f56aec38b646a3",
+  "local": "tmp/grocery/Yoggi-Strawberry-Yoghurt_001.jpg",
+  "split": "test"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Yoghurt/Yoggi-Strawberry-Yoghurt/Yoggi-Strawberry-Yoghurt_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Yoghurt/Yoggi-Strawberry-Yoghurt/Yoggi-Strawberry-Yoghurt_Iconic.jpg",
+  "blob": "8e263b57d265832c3829ab033ee21448d2b7d61f",
+  "local": "tmp/grocery/Yoggi-Strawberry-Yoghurt_Iconic.jpg",
+  "split": "unused"
+ },
+ {
+  "path": "dataset/test/Packages/Yoghurt/Yoggi-Vanilla-Yoghurt/Yoggi-Vanilla-Yoghurt_001.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Yoghurt/Yoggi-Vanilla-Yoghurt/Yoggi-Vanilla-Yoghurt_001.jpg",
+  "blob": "847fab79ade45bfd6d616472e7365ab0af317548",
+  "local": "tmp/grocery/Yoggi-Vanilla-Yoghurt_001.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/iconic-images-and-descriptions/Packages/Yoghurt/Yoggi-Vanilla-Yoghurt/Yoggi-Vanilla-Yoghurt_Iconic.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/iconic-images-and-descriptions/Packages/Yoghurt/Yoggi-Vanilla-Yoghurt/Yoggi-Vanilla-Yoghurt_Iconic.jpg",
+  "blob": "fbf72d4447d00a09a0509d4dcbbdcf1ea620ccc5",
+  "local": "tmp/grocery/Yoggi-Vanilla-Yoghurt_Iconic.jpg",
+  "split": "train"
+ },
+ {
+  "path": "dataset/test/Packages/Soy-Milk/Alpro-Shelf-Soy-Milk/Alpro-Shelf-Soy-Milk_005.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Soy-Milk/Alpro-Shelf-Soy-Milk/Alpro-Shelf-Soy-Milk_005.jpg",
+  "blob": "804752e6be4eb914982e40f1873de621920df481",
+  "local": "tmp/grocery/blind/Alpro-Shelf-Soy-Milk_005.jpg",
+  "split": "blind"
+ },
+ {
+  "path": "dataset/test/Packages/Soy-Milk/Alpro-Shelf-Soy-Milk/Alpro-Shelf-Soy-Milk_006.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Soy-Milk/Alpro-Shelf-Soy-Milk/Alpro-Shelf-Soy-Milk_006.jpg",
+  "blob": "71b3da1353ad5311b65fa6735ad486114a2f9c34",
+  "local": "tmp/grocery/blind/Alpro-Shelf-Soy-Milk_006.jpg",
+  "split": "blind"
+ },
+ {
+  "path": "dataset/test/Packages/Milk/Arla-Medium-Fat-Milk/Arla-Medium-Fat-Milk_005.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Milk/Arla-Medium-Fat-Milk/Arla-Medium-Fat-Milk_005.jpg",
+  "blob": "5febf8549acd167159cf59f3339205925a71caec",
+  "local": "tmp/grocery/blind/Arla-Medium-Fat-Milk_005.jpg",
+  "split": "blind"
+ },
+ {
+  "path": "dataset/test/Packages/Milk/Arla-Medium-Fat-Milk/Arla-Medium-Fat-Milk_006.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Milk/Arla-Medium-Fat-Milk/Arla-Medium-Fat-Milk_006.jpg",
+  "blob": "937a582e6538745168c06782c0d69b8c35beae95",
+  "local": "tmp/grocery/blind/Arla-Medium-Fat-Milk_006.jpg",
+  "split": "blind"
+ },
+ {
+  "path": "dataset/test/Fruit/Avocado/Avocado_002.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Fruit/Avocado/Avocado_002.jpg",
+  "blob": "ca5f7f13554ce30d59c857216523af0211c77865",
+  "local": "tmp/grocery/blind/Avocado_002.jpg",
+  "split": "blind"
+ },
+ {
+  "path": "dataset/test/Fruit/Banana/Banana_002.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Fruit/Banana/Banana_002.jpg",
+  "blob": "6ee984ae95d470baaec0d1b4c85ca7ba3cd350a3",
+  "local": "tmp/grocery/blind/Banana_002.jpg",
+  "split": "blind"
+ },
+ {
+  "path": "dataset/test/Packages/Juice/Bravo-Orange-Juice/Bravo-Orange-Juice_005.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Juice/Bravo-Orange-Juice/Bravo-Orange-Juice_005.jpg",
+  "blob": "f636d7595dacefaf88c648e60f26c362b6a03fb8",
+  "local": "tmp/grocery/blind/Bravo-Orange-Juice_005.jpg",
+  "split": "blind"
+ },
+ {
+  "path": "dataset/test/Packages/Juice/Bravo-Orange-Juice/Bravo-Orange-Juice_006.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Juice/Bravo-Orange-Juice/Bravo-Orange-Juice_006.jpg",
+  "blob": "9571330b873551db99265cd16fdcf53ca6b562e2",
+  "local": "tmp/grocery/blind/Bravo-Orange-Juice_006.jpg",
+  "split": "blind"
+ },
+ {
+  "path": "dataset/test/Fruit/Kiwi/Kiwi_002.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Fruit/Kiwi/Kiwi_002.jpg",
+  "blob": "10318706621987c2c14dc0b7af57c0de2dcaff51",
+  "local": "tmp/grocery/blind/Kiwi_002.jpg",
+  "split": "blind"
+ },
+ {
+  "path": "dataset/test/Fruit/Lemon/Lemon_002.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Fruit/Lemon/Lemon_002.jpg",
+  "blob": "616424348f5e24f34364b1b4ed41cd3cc67d1bc2",
+  "local": "tmp/grocery/blind/Lemon_002.jpg",
+  "split": "blind"
+ },
+ {
+  "path": "dataset/test/Fruit/Mango/Mango_002.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Fruit/Mango/Mango_002.jpg",
+  "blob": "9ee50e57a482e5f128decc9fa8eafa69086339e6",
+  "local": "tmp/grocery/blind/Mango_002.jpg",
+  "split": "blind"
+ },
+ {
+  "path": "dataset/test/Packages/Oat-Milk/Oatly-Oat-Milk/Oatly-Oat-Milk_005.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Oat-Milk/Oatly-Oat-Milk/Oatly-Oat-Milk_005.jpg",
+  "blob": "c107d6169286f1f10fe0bb51a82f07d9b78380ce",
+  "local": "tmp/grocery/blind/Oatly-Oat-Milk_005.jpg",
+  "split": "blind"
+ },
+ {
+  "path": "dataset/test/Packages/Oat-Milk/Oatly-Oat-Milk/Oatly-Oat-Milk_006.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Oat-Milk/Oatly-Oat-Milk/Oatly-Oat-Milk_006.jpg",
+  "blob": "5f8bcd1178ed014951c9a4147b71fdcc6b6f9d0f",
+  "local": "tmp/grocery/blind/Oatly-Oat-Milk_006.jpg",
+  "split": "blind"
+ },
+ {
+  "path": "dataset/test/Packages/Yoghurt/Yoggi-Strawberry-Yoghurt/Yoggi-Strawberry-Yoghurt_005.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Yoghurt/Yoggi-Strawberry-Yoghurt/Yoggi-Strawberry-Yoghurt_005.jpg",
+  "blob": "42e28e679d2bb8bc30b9ede8fc5750302a3c39c4",
+  "local": "tmp/grocery/blind/Yoggi-Strawberry-Yoghurt_005.jpg",
+  "split": "blind"
+ },
+ {
+  "path": "dataset/test/Packages/Yoghurt/Yoggi-Strawberry-Yoghurt/Yoggi-Strawberry-Yoghurt_006.jpg",
+  "source": "https://github.com/marcusklasson/GroceryStoreDataset/blob/master/dataset/test/Packages/Yoghurt/Yoggi-Strawberry-Yoghurt/Yoggi-Strawberry-Yoghurt_006.jpg",
+  "blob": "1163774dcbcb1b751e97d33cd4fd6a808f7f8d98",
+  "local": "tmp/grocery/blind/Yoggi-Strawberry-Yoghurt_006.jpg",
+  "split": "blind"
+ }
+]

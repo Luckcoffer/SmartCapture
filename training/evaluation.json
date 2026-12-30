@@ -1,0 +1,486 @@
+{
+  "summary": {
+    "positives": 18,
+    "iou50": 17,
+    "mean_iou": 0.7734686960209642,
+    "negatives": 15,
+    "false_positive": 1
+  },
+  "cases": [
+    {
+      "sample": "Alpro-Shelf-Soy-Milk_002.jpg",
+      "gt": [
+        56,
+        20,
+        128,
+        153
+      ],
+      "box": [
+        120,
+        45,
+        157,
+        286
+      ],
+      "score": 0.97532,
+      "iou": 0.9688299303736428,
+      "error": 0.004614647513866679
+    },
+    {
+      "sample": "Alpro-Shelf-Soy-Milk_003.jpg",
+      "gt": [
+        38,
+        13,
+        105,
+        142
+      ],
+      "box": [
+        83,
+        34,
+        147,
+        282
+      ],
+      "score": 0.96459,
+      "iou": 0.9427112289956068,
+      "error": 0.018714942233119716
+    },
+    {
+      "sample": "Alpro-Shelf-Soy-Milk_004.jpg",
+      "gt": [
+        6,
+        12,
+        89,
+        146
+      ],
+      "box": [
+        0,
+        19,
+        230,
+        307
+      ],
+      "score": 0.99604,
+      "iou": 0.7451354092904686,
+      "error": 0.03364073491856871
+    },
+    {
+      "sample": "Arla-Medium-Fat-Milk_002.jpg",
+      "gt": [
+        24,
+        14,
+        109,
+        130
+      ],
+      "box": [
+        15,
+        0,
+        247,
+        348
+      ],
+      "score": 0.90689,
+      "iou": 0.5426492914979757,
+      "error": 0.05301929770877433
+    },
+    {
+      "sample": "Arla-Medium-Fat-Milk_003.jpg",
+      "gt": [
+        10,
+        4,
+        111,
+        160
+      ],
+      "box": [
+        27,
+        1,
+        211,
+        346
+      ],
+      "score": 0.97938,
+      "iou": 0.937249203334632,
+      "error": 0.012772061190366593
+    },
+    {
+      "sample": "Arla-Medium-Fat-Milk_004.jpg",
+      "gt": [
+        41,
+        30,
+        102,
+        160
+      ],
+      "box": [
+        94,
+        70,
+        128,
+        274
+      ],
+      "score": 0.92223,
+      "iou": 0.9327903291060287,
+      "error": 0.0072287572729748785
+    },
+    {
+      "sample": "Avocado_001.jpg",
+      "gt": null,
+      "box": null,
+      "score": 0.0,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Banana_001.jpg",
+      "gt": null,
+      "box": null,
+      "score": 0.0,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Bravo-Orange-Juice_002.jpg",
+      "gt": "shelf",
+      "box": [
+        145,
+        0,
+        203,
+        271
+      ],
+      "score": 0.94392,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Bravo-Orange-Juice_003.jpg",
+      "gt": [
+        6,
+        2,
+        121,
+        160
+      ],
+      "box": [
+        0,
+        0,
+        320,
+        348
+      ],
+      "score": 0.9922,
+      "iou": 0.7718701171874999,
+      "error": 0.06320488892193307
+    },
+    {
+      "sample": "Bravo-Orange-Juice_004.jpg",
+      "gt": "shelf",
+      "box": [
+        11,
+        2,
+        124,
+        320
+      ],
+      "score": 0.78273,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Kiwi_001.jpg",
+      "gt": null,
+      "box": null,
+      "score": 0.0,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Lemon_001.jpg",
+      "gt": null,
+      "box": null,
+      "score": 0.0,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Mango_001.jpg",
+      "gt": null,
+      "box": null,
+      "score": 0.0,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Oatly-Oat-Milk_002.jpg",
+      "gt": [
+        0,
+        0,
+        87,
+        160
+      ],
+      "box": [
+        0,
+        0,
+        220,
+        348
+      ],
+      "score": 0.92453,
+      "iou": 0.8601136363636366,
+      "error": 0.04421695402298852
+    },
+    {
+      "sample": "Oatly-Oat-Milk_003.jpg",
+      "gt": [
+        13,
+        1,
+        87,
+        154
+      ],
+      "box": [
+        35,
+        1,
+        166,
+        339
+      ],
+      "score": 0.98977,
+      "iou": 0.8771243791288268,
+      "error": 0.02715728664305013
+    },
+    {
+      "sample": "Oatly-Oat-Milk_004.jpg",
+      "gt": [
+        2,
+        0,
+        98,
+        154
+      ],
+      "box": [
+        13,
+        1,
+        212,
+        340
+      ],
+      "score": 0.98758,
+      "iou": 0.8890974213782873,
+      "error": 0.031147108987340324
+    },
+    {
+      "sample": "Yoggi-Strawberry-Yoghurt_002.jpg",
+      "gt": [
+        46,
+        5,
+        105,
+        153
+      ],
+      "box": [
+        88,
+        0,
+        172,
+        348
+      ],
+      "score": 0.74586,
+      "iou": 0.6901199127906975,
+      "error": 0.028811076429040263
+    },
+    {
+      "sample": "Yoggi-Strawberry-Yoghurt_003.jpg",
+      "gt": [
+        23,
+        26,
+        121,
+        160
+      ],
+      "box": [
+        107,
+        84,
+        168,
+        158
+      ],
+      "score": 0.27964,
+      "iou": 0.38561175498069705,
+      "error": 0.15002877759908007
+    },
+    {
+      "sample": "Yoggi-Strawberry-Yoghurt_004.jpg",
+      "gt": [
+        31,
+        15,
+        145,
+        146
+      ],
+      "box": [
+        98,
+        0,
+        250,
+        348
+      ],
+      "score": 0.72675,
+      "iou": 0.6471063445162603,
+      "error": 0.09085835453422865
+    },
+    {
+      "sample": "Cabbage_001.jpg",
+      "gt": null,
+      "box": null,
+      "score": 0.0,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Carrots_001.jpg",
+      "gt": null,
+      "box": null,
+      "score": 0.0,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Cucumber_001.jpg",
+      "gt": null,
+      "box": null,
+      "score": 0.0,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Garlic_001.jpg",
+      "gt": null,
+      "box": null,
+      "score": 0.0,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Ginger_001.jpg",
+      "gt": null,
+      "box": null,
+      "score": 0.0,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Orange_001.jpg",
+      "gt": null,
+      "box": null,
+      "score": 0.0,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Papaya_001.jpg",
+      "gt": null,
+      "box": null,
+      "score": 0.0,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Peach_001.jpg",
+      "gt": null,
+      "box": null,
+      "score": 0.0,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Pineapple_001.jpg",
+      "gt": null,
+      "box": null,
+      "score": 0.0,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Plum_001.jpg",
+      "gt": null,
+      "box": [
+        218,
+        174,
+        130,
+        174
+      ],
+      "score": 0.72347,
+      "iou": null,
+      "error": null
+    },
+    {
+      "sample": "Alpro-Shelf-Soy-Milk.jpg",
+      "gt": [
+        23.172399999999996,
+        0.0,
+        101.51719999999999,
+        155.58624
+      ],
+      "box": [
+        22,
+        0,
+        227,
+        348
+      ],
+      "score": 0.9945,
+      "iou": 0.7299528072914536,
+      "error": 0.013795989402614065
+    },
+    {
+      "sample": "Arla-Medium-Fat-Milk.jpg",
+      "gt": [
+        75.03439999999999,
+        26.482800000000005,
+        142.3448,
+        160.00008000000003
+      ],
+      "box": [
+        135,
+        0,
+        197,
+        348
+      ],
+      "score": 0.98212,
+      "iou": 0.6201436179865477,
+      "error": 0.08317746556872802
+    },
+    {
+      "sample": "Bravo-Orange-Juice.jpg",
+      "gt": [
+        48.55176,
+        46.34488,
+        118.06904,
+        132.41384
+      ],
+      "box": [
+        104,
+        108,
+        157,
+        177
+      ],
+      "score": 0.25617,
+      "iou": 0.9124201957276441,
+      "error": 0.0070967322306593975
+    },
+    {
+      "sample": "Oatly-Oat-Milk.jpg",
+      "gt": [
+        11.034479999999993,
+        0.0,
+        105.93096,
+        160.0
+      ],
+      "box": [
+        0,
+        0,
+        267,
+        323
+      ],
+      "score": 0.9803,
+      "iou": 0.7293919372504518,
+      "error": 0.04022383558858017
+    },
+    {
+      "sample": "Yoggi-Strawberry-Yoghurt.jpg",
+      "gt": [
+        8.827600000000002,
+        13.241360000000011,
+        137.93112000000002,
+        159.99992
+      ],
+      "box": [
+        0,
+        0,
+        348,
+        348
+      ],
+      "score": 0.94289,
+      "iou": 0.7401190111770001,
+      "error": 0.05851874299743622
+    }
+  ]
+}
