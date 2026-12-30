@@ -1,8 +1,10 @@
 """On-device MiniCam receiver and loopback-only viewfinder."""
 import argparse
 from contextlib import contextmanager
+from pathlib import Path
 import vision_contract as vc
 from face_pose import Calibration, FacePose, draw_face, empty_pose
+from roi_marked_detector import MarkedObjectRegistry, ManualRoiController
 import json
 import threading
 import time
@@ -14,29 +16,81 @@ from minicam_lib import FrameFeed, MiniCamClient
 from yolo_vit import ProductTracker as YoloVit
 
 PAGE = """<!doctype html><html lang="zh"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SmartCapture · 双机检测</title>
-<style>body{background:#10151b;color:white;font:16px system-ui;margin:0;text-align:center}
-header{padding:14px;color:#7ce6bf}img{max-height:73vh;max-width:100%;display:block;margin:auto}
-p{font-variant-numeric:tabular-nums;margin:12px}small{color:#adbdca}</style>
-<header>SmartCapture　商品定位</header><img hidden><p>连接中…</p>
-<small>绿框为目标，蓝线为候选拍摄面，黄点为四角。R / P / Y 为横滚、俯仰、偏航角（度）<br>向右、向下为正，单位为像素</small>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>SmartCapture · 双机检测与手动框选</title>
+<style>body{background:#10151b;color:white;font:14px system-ui;margin:0;text-align:center}
+header{padding:10px;color:#7ce6bf;font-weight:600}
+.bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:0 8px 8px}
+button{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:6px 10px;font-size:13px;cursor:pointer}
+button.on{background:#f59e0b;color:#0f172a;border-color:#fbbf24;font-weight:600}
+button.pri{background:#2563eb;border-color:#3b82f6}
+.stage{position:relative;display:inline-block;max-width:100%;touch-action:none}
+.stage img{max-height:66vh;max-width:100%;display:block;margin:auto;user-select:none;-webkit-user-drag:none}
+.sel{position:absolute;border:2px dashed #facc15;background:rgba(250,204,21,0.18);pointer-events:none;display:none}
+p{font-variant-numeric:tabular-nums;margin:8px;padding:0 10px}
+.dets{max-width:520px;margin:4px auto;text-align:left;background:#16202c;border-radius:8px;padding:8px 10px;font-size:12.5px}
+small{color:#adbdca}</style>
+<header>SmartCapture · 视觉检测与手动框选</header>
+<div class="bar">
+  <button id="bDraw">✏️ 手动框选识别</button>
+  <select id="selMode" style="background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:6px;padding:5px 8px;font-size:12.5px">
+    <option value="all_faces">三面全识别(正+顶+侧)</option>
+    <option value="front_face">框选正面</option>
+    <option value="top_face">框选顶面</option>
+    <option value="side_face">框选侧面</option>
+    <option value="object">锁定主物体</option>
+  </select>
+  <button id="bClear" style="display:none">✕ 取消框选</button>
+  <button id="bMark" class="pri">🏷️ 标记框内物体</button>
+</div>
+<div class="stage" id="stage"><img hidden id="img"><div class="sel" id="sel"></div></div>
+<p id="info">连接中…</p>
+<p id="trend" style="color:#7dd3fc;font-size:12px;margin:2px 8px"></p>
+<div class="dets" id="dets" style="display:none"></div>
+<small>开启「手动框选识别」后在画面上拖拽画框，可同时框选正面、顶面与侧面，并显示三面几何中心与面间移动趋势参考</small>
 <script>
-const img=document.querySelector('img'), info=document.querySelector('p');
+const img=document.getElementById('img'),info=document.getElementById('info'),
+      trend=document.getElementById('trend'),selMode=document.getElementById('selMode'),
+      dets=document.getElementById('dets'),stage=document.getElementById('stage'),
+      sel=document.getElementById('sel'),bDraw=document.getElementById('bDraw'),
+      bClear=document.getElementById('bClear'),bMark=document.getElementById('bMark');
+let drawOn=false,dragging=false,sPt=null;
+bDraw.onclick=()=>{drawOn=!drawOn;bDraw.classList.toggle('on',drawOn);bDraw.textContent=drawOn?'✏️ 拖拽画框中(点此退出)':'✏️ 手动框选识别';};
+bClear.onclick=async()=>{drawOn=false;bDraw.classList.remove('on');bDraw.textContent='✏️ 手动框选识别';
+  await fetch('/vision/roi',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'clear'})});};
+bMark.onclick=async()=>{const name=prompt('输入要标记的物体名称：','目标物体');if(name===null)return;
+  await fetch('/vision/marked/add',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});};
+function ptOf(e){const r=img.getBoundingClientRect();return{x:Math.max(0,Math.min(1,(e.clientX-r.left)/Math.max(1,r.width))),y:Math.max(0,Math.min(1,(e.clientY-r.top)/Math.max(1,r.height))),r};}
+stage.addEventListener('pointerdown',e=>{if(!drawOn||img.hidden)return;e.preventDefault();dragging=true;sPt=ptOf(e);stage.setPointerCapture(e.pointerId);sel.style.display='block';});
+stage.addEventListener('pointermove',e=>{if(!dragging)return;const p=ptOf(e),r=p.r;
+  const x0=Math.min(sPt.x,p.x)*r.width,y0=Math.min(sPt.y,p.y)*r.height,w=Math.abs(p.x-sPt.x)*r.width,h=Math.abs(p.y-sPt.y)*r.height;
+  sel.style.left=x0+'px';sel.style.top=y0+'px';sel.style.width=w+'px';sel.style.height=h+'px';});
+async function endDrag(e){if(!dragging)return;dragging=false;sel.style.display='none';try{stage.releasePointerCapture(e.pointerId)}catch(_){}
+  const p=ptOf(e),nx=Math.min(sPt.x,p.x),ny=Math.min(sPt.y,p.y),nw=Math.abs(p.x-sPt.x),nh=Math.abs(p.y-sPt.y);
+  if(nw<0.04||nh<0.04)return;
+  await fetch('/vision/roi',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'set',bbox_norm:[nx,ny,nw,nh],follow_mode:selMode.value||'all_faces'})});}
+stage.addEventListener('pointerup',endDrag);stage.addEventListener('pointercancel',endDrag);
 async function poll(){
  try{
   const r=await fetch('/result.json',{signal:AbortSignal.timeout(1500)});
   const d=await r.json();
-  if(d.seq==null){img.style.display='none';info.textContent='等待拍摄端更新画面'}
+  if(d.seq==null){img.hidden=true;info.textContent='等待拍摄端更新画面';trend.textContent='';}
   else{
-   img.style.display='block';
-   img.src='/frame.jpg?'+Date.now();
-   info.textContent=d.visible?
-    'Δx '+d.dx_px+'　Δy '+d.dy_px+'　'+(d.clipped?'贴边，请留白':d.state==='tracked'?'跟踪中':'已检测'):
-    '搜索商品中';
+   img.hidden=false;img.src='/frame.jpg?'+Date.now();
+   bClear.style.display=d.roi_mode?'inline-block':'none';
+   trend.textContent=d.face_transition_summary||d.roi_transition_summary||'';
+   if(d.roi_mode){
+     info.textContent=(d.roi_verdict_text||'框选识别中')+(d.dx_px!=null?'  Δx '+d.dx_px+' Δy '+d.dy_px:'');
+     const list=d.roi_detections||[];
+     dets.style.display='block';
+     dets.innerHTML=list.length?('<b>框内模型识别 ('+list.length+'个):</b><br>'+list.map((o,i)=>'#'+(i+1)+' '+o.label+' · 置信 '+(o.confidence*100).toFixed(0)+'% · 占框 '+o.area_pct+'%').join('<br>')):'框内暂未识别到明显物体';
+   }else{
+     dets.style.display='none';
+     info.textContent=d.visible?('Δx '+d.dx_px+'　Δy '+d.dy_px+'　'+(d.cuboid_face_summary||'')+'　'+(d.clipped?'贴边，请留白':d.state==='tracked'?'跟踪中':'已检测')):'搜索商品中';
+   }
   }
- }catch(e){img.style.display='none';info.textContent='本机检测服务未连接'}
- setTimeout(poll,80)
+ }catch(e){img.hidden=true;info.textContent='本机检测服务未连接';trend.textContent='';}
+ setTimeout(poll,110)
 }
 poll()
 </script></html>""".encode()
@@ -44,6 +98,10 @@ poll()
 RESULT_PORT = 8091
 hub=vc.Observations()
 face_pose=FacePose()
+roi_lock=threading.Lock()
+marked_registry=MarkedObjectRegistry(Path(__file__).resolve().parent/"marked_objects.json")
+roi_ctrl=ManualRoiController(marked_registry)
+latest_raw_bgr=None
 
 
 def configure(args):
@@ -89,11 +147,15 @@ def current_result(snap):
                 reject_reason=["FRAME_STALE" if snap else "CAMERA_OFFLINE"]),None
 
 
+class _ReusableHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+
+
 @contextmanager
 def result_server(port=RESULT_PORT):
     global latest
     latest=None
-    with ThreadingHTTPServer(("127.0.0.1",port),View) as server:
+    with _ReusableHTTPServer(("127.0.0.1",port),View) as server:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         try:
             yield server
@@ -118,6 +180,80 @@ class View(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_POST(self):
+        if self.path == "/vision/tracking":
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(n)) if 0 < n <= 4096 else {}
+            except Exception as exc:
+                return self.send_json(400, {"ok": False, "error": str(exc)})
+            enable = bool(body.get("enable", True))
+            with hub.cv:
+                hub.udp_enabled = enable
+                if not enable and hub.sock:
+                    try:
+                        stop_pkt = {"type": "vision_feedback", "version": hub.feedback_version, "visible": False, "valid": False, "dx": None, "dy": None}
+                        hub.sock.sendto(json.dumps(stop_pkt).encode(), hub.endpoint)
+                        hub.sock.sendto(json.dumps({"msg_type": "tracking", "enable": False}).encode(), hub.endpoint)
+                        hub.sock.sendto(json.dumps({"msg_type": "stop"}).encode(), hub.endpoint)
+                    except OSError:
+                        pass
+            return self.send_json(200, {"ok": True, "tracking_enabled": enable})
+        if self.path in ("/vision/roi", "/vision/marked/sync", "/vision/marked/add", "/vision/marked/delete"):
+            try:
+                n = int(self.headers.get("Content-Length", "0"))
+                if not 0 < n <= 2 * 1024 * 1024:
+                    raise ValueError("bad length")
+                body = json.loads(self.rfile.read(n))
+                if not isinstance(body, dict):
+                    raise ValueError("bad body")
+            except (ValueError, TypeError) as exc:
+                return self.send_json(400, {"ok": False, "error": str(exc)})
+            with roi_lock:
+                if self.path == "/vision/roi":
+                    action = str(body.get("action", "set")).lower()
+                    if action == "clear":
+                        st = roi_ctrl.clear_roi()
+                    else:
+                        bn = body.get("bbox_norm")
+                        if not isinstance(bn, list) or len(bn) != 4:
+                            return self.send_json(400, {"ok": False, "error": "bbox_norm required"})
+                        st = roi_ctrl.set_roi_norm(
+                            bn,
+                            only_follow_when_marked=bool(body.get("only_follow_when_marked", False)),
+                            follow_mode=body.get("follow_mode"),
+                            ttl_s=float(body.get("ttl_s", 5.0)),
+                        )
+                    return self.send_json(200, {"ok": True, "roi": st, "marked_objects": marked_registry.list_public()})
+                if self.path == "/vision/marked/sync":
+                    items = body.get("items")
+                    if not isinstance(items, list):
+                        return self.send_json(400, {"ok": False, "error": "items list required"})
+                    marked_registry.replace_all(items)
+                    roi_ctrl.frame_cnt = 0  # 强制下一帧立刻重新核验
+                    return self.send_json(200, {"ok": True, "count": len(marked_registry.items), "roi": roi_ctrl.status()})
+                if self.path == "/vision/marked/add":
+                    if latest_raw_bgr is None:
+                        return self.send_json(409, {"ok": False, "error": "NO_FRAME"})
+                    bn = body.get("bbox_norm")
+                    h, w = latest_raw_bgr.shape[:2]
+                    if isinstance(bn, list) and len(bn) == 4:
+                        px_box = [bn[0] * w, bn[1] * h, bn[2] * w, bn[3] * h]
+                    elif roi_ctrl.last_verify.get("roi_model_bbox"):
+                        px_box = list(roi_ctrl.last_verify["roi_model_bbox"])
+                    elif roi_ctrl.cur_box is not None:
+                        px_box = list(roi_ctrl.cur_box)
+                    else:
+                        return self.send_json(400, {"ok": False, "error": "bbox_norm required"})
+                    try:
+                        item = marked_registry.add_from_frame(str(body.get("name", "")), latest_raw_bgr, px_box, note=str(body.get("note", "")))
+                    except Exception as exc:
+                        return self.send_json(400, {"ok": False, "error": str(exc)})
+                    roi_ctrl.frame_cnt = 0
+                    return self.send_json(200, {"ok": True, "item": item, "marked_objects": marked_registry.list_public(), "roi": roi_ctrl.status()})
+                if self.path == "/vision/marked/delete":
+                    marked_registry.delete(str(body.get("id", "")))
+                    roi_ctrl.frame_cnt = 0
+                    return self.send_json(200, {"ok": True, "marked_objects": marked_registry.list_public(), "roi": roi_ctrl.status()})
         if self.path not in ("/vision/observe","/vision/reset"):
             return self.send_error(404)
         if self.headers.get_content_type()!="application/json":
@@ -171,6 +307,12 @@ class View(BaseHTTPRequestHandler):
             mime,data="image/jpeg",raw
         elif path=="/reference.jpg" and ref:
             mime,data="image/jpeg",ref
+        elif path == "/vision/tracking":
+            return self.send_json(200, {"ok": True, "tracking_enabled": bool(hub.udp_enabled)})
+        elif path == "/vision/roi":
+            with roi_lock:
+                payload = {"ok": True, "roi": roi_ctrl.status(), "marked_objects": marked_registry.list_public()}
+            return self.send_json(200, payload)
         elif path == "/":
             mime, data = "text/html; charset=utf-8", PAGE
         elif path == "/result.json":
@@ -216,6 +358,7 @@ def estimate_tilt(img, box):
 
 
 def process(model, f):
+    global latest_raw_bgr
     start = time.monotonic()
     img = cv2.imdecode(np.frombuffer(f["jpeg"], np.uint8),
                        cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
@@ -226,6 +369,7 @@ def process(model, f):
         img = cv2.rotate(img, {90: cv2.ROTATE_90_CLOCKWISE, 180: cv2.ROTATE_180,
                                270: cv2.ROTATE_90_COUNTERCLOCKWISE}[rot])
     h,w = img.shape[:2]
+    latest_raw_bgr = img.copy()
     raw=cv2.imencode(".jpg",img,[cv2.IMWRITE_JPEG_QUALITY,90])[1].tobytes()
     with hub.cv:
         if hub.reference and (hub.previous is None or start-hub.previous>=1 or
@@ -236,7 +380,15 @@ def process(model, f):
             model.reset()
             hub.pending=False
         generation=hub.session
-    d = model.update(img)
+    with roi_lock:
+        d = roi_ctrl.update(img, detector_model=model) if roi_ctrl.active else None
+    if d is None:
+        d = model.update(img)
+    elif hub.udp_enabled and d.get("visible") and d.get("dx") is not None and d.get("dy") is not None:
+        # 一旦触发机械臂实际开始运动（偏移超出死区且正在下发跟拍），立即撤销手动框不再长期留在画面中
+        if roi_ctrl.frame_cnt >= 2 and (abs(float(d["dx"])) > 0.06 or abs(float(d["dy"])) > 0.06):
+            with roi_lock:
+                roi_ctrl.clear_roi()
     tilt=estimate_tilt(img,d["bbox"]) if d["visible"] else None
     d.update(tilt_deg=tilt,tilt_valid=tilt is not None,
              is_level=None if tilt is None else abs(tilt)<=3,
@@ -253,7 +405,19 @@ def process(model, f):
                and d["laplacian_var"] >= 20)
     d.update(face_pose.measure(img, d, generation, trusted))
     d["inference_ms"] = round((time.monotonic()-start)*1000,2)
-    if d["visible"]:
+    if d.get("roi_mode") and d.get("roi_bbox"):
+        rx, ry, rw, rh = [int(v) for v in d["roi_bbox"]]
+        rcol = (50, 235, 88) if d.get("roi_contains_marked") else (0, 215, 255)
+        cv2.rectangle(img, (rx, ry), (rx + rw - 1, ry + rh - 1), rcol, 2)
+        for idx_o, det_o in enumerate(d.get("roi_detections") or []):
+            mx, my, mw, mh = [int(v) for v in det_o["bbox"]]
+            ocol = (50, 235, 88) if (det_o.get("marked_match") or idx_o == 0) else (80, 200, 255)
+            cv2.rectangle(img, (mx, my), (mx + mw - 1, my + mh - 1), ocol, 2)
+            cv2.putText(img, f"#{idx_o+1} {int(det_o.get('confidence',0)*100)}%",
+                        (mx + 2, max(12, my - 3)), cv2.FONT_HERSHEY_SIMPLEX, 0.45, ocol, 1, cv2.LINE_AA)
+        if d["visible"]:
+            cv2.circle(img, tuple(map(round, d["center_px"])), 5, (0, 0, 255), -1)
+    elif d["visible"]:
         cv2.rectangle(img,(x,y),(x+bw-1,y+bh-1),(50,235,88),2)
         cv2.circle(img,tuple(map(round,d["center_px"])),5,(0,0,255),-1)
         label="Tilt --" if tilt is None else f"Tilt {tilt:+.1f} deg"

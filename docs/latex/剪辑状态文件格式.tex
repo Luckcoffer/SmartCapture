@@ -1,0 +1,312 @@
+% !TEX program = xelatex
+% 全文中文统一采用 Windows 系统标准正楷字体 (KaiTi / simkai.ttf)
+% 编译方式：xelatex 剪辑状态文件格式.tex （建议连续编译 2 遍生成目录）
+\documentclass[12pt,a4paper]{ctexart}
+
+\usepackage[a4paper,top=2.3cm,bottom=2.3cm,left=2.3cm,right=2.3cm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont[AutoFakeBold=2.2,AutoFakeSlant=0.2]{KaiTi}
+\setCJKsansfont[AutoFakeBold=2.2]{KaiTi}
+\setCJKmonofont{KaiTi}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont[Scale=0.84]{Consolas}
+
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,longtable,array,tabularx,multirow}
+\usepackage[table,dvipsnames]{xcolor}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable,skins}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,urlcolor=RoyalBlue,citecolor=NavyBlue]{hyperref}
+
+\definecolor{PrimaryBlue}{HTML}{1D4ED8}
+\definecolor{DeepNavy}{HTML}{0F172A}
+\definecolor{AccentCyan}{HTML}{0284C7}
+\definecolor{SoftBg}{HTML}{F1F5F9}
+\definecolor{CodeBg}{HTML}{F8FAFC}
+
+\onehalfspacing
+\setlength{\parskip}{3.5pt}
+\setlist[itemize]{itemsep=1.5pt,topsep=2.5pt,leftmargin=1.8em}
+\setlist[enumerate]{itemsep=1.5pt,topsep=2.5pt,leftmargin=1.8em}
+
+\titleformat{\section}{\Large\bfseries\color{PrimaryBlue}}{\thesection\quad}{0.2em}{}[\vspace{-0.35em}\rule{\textwidth}{0.5pt}]
+\titleformat{\subsection}{\large\bfseries\color{DeepNavy}}{\thesubsection\quad}{0.2em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{AccentCyan}}{\thesubsubsection\quad}{0.2em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gray}剪辑状态与合约文件格式说明}
+\fancyhead[R]{\small\color{gray}SmartCapture · 正楷技术手册}
+\fancyfoot[C]{\small\color{gray}第 \thepage\ 页}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newtcolorbox{notebox}{
+  enhanced, breakable, colback=SoftBg, colframe=PrimaryBlue!75,
+  boxrule=0.7pt, arc=3pt, left=7pt, right=7pt, top=5pt, bottom=5pt
+}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{CodeBg},
+  frame=single,
+  rulecolor=\color{gray!40},
+  breaklines=true,
+  columns=flexible,
+  keepspaces=true,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+}
+
+\begin{document}
+\begin{center}
+  {\color{PrimaryBlue}\rule{\textwidth}{1.8pt}}\\[0.55em]
+  {\LARGE\bfseries\color{DeepNavy} 剪辑状态与合约文件格式说明}\\[0.45em]
+  {\normalsize\color{AccentCyan} SmartCapture 原片、剪辑清单与 QA 合约数据规范}\\[0.35em]
+  {\small\color{gray} SmartCapture 双机通信机械臂项目组 \quad|\quad 全文标准正楷（KaiTi）排版 \quad|\quad 2026 年 12 月 30 日}\\[0.45em]
+  {\color{PrimaryBlue}\rule{\textwidth}{0.9pt}}
+\end{center}
+\vspace{0.3em}
+\tableofcontents
+\vspace{0.6em}
+
+
+文件名：\texttt{runs/yolo/<task\_id>/edit\_states\_<task\_id>.json}
+
+用途：\textbf{离线识别原片之后}，把每帧商品状态和可用剪辑区间保存为一个独立文件。剪辑程序只读这个文件，不再调用视觉模型，也不使用实时预览的 \texttt{mono\_ms} 对时。
+
+机器校验文件：\textbf{edit\_states.schema.json}（\texttt{edit\_states.schema.json}）
+
+\section{顶层结构}
+
+\begin{lstlisting}
+{
+  "schema": "309-edit-states/1.0",
+  "task_id": "T005",
+  "generated_at": "2026-12-27T18:00:00+08:00",
+  "vision": {
+    "backend": "YOLOv8n+VitTrack",
+    "thresholds": {
+      "min_clear_s": 2.0,
+      "min_sharpness": 20.0,
+      "center_zone": 0.6,
+      "min_center_ratio": 0.8
+    }
+  },
+  "videos": {
+    "front": {
+      "source_file": "front_raw.mp4",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "rotation": 0,
+      "duration_s": 11.957,
+      "frames": [
+        {
+          "frame_idx": 36,
+          "pts_ms": 1200.0,
+          "state": "tracked",
+          "visible": true,
+          "bbox": [440, 300, 200, 260],
+          "dx": 0.01,
+          "dy": -0.02,
+          "in_center_60": true,
+          "clipped": false,
+          "laplacian_var": 118.5,
+          "area_ratio": 0.05,
+          "confidence": 0.87,
+          "identity_state": "confirmed",
+          "identity_score": 0.82,
+          "usable": true,
+          "pose_valid": false,
+          "Roll": null,
+          "Pitch": null,
+          "Yaw": null
+        }
+      ],
+      "usable_intervals": [
+        {
+          "clip_id": "T005_front_01",
+          "start_s": 1.2,
+          "end_s": 7.2,
+          "duration_s": 6.0,
+          "start_frame_idx": 36,
+          "end_frame_idx": 216,
+          "center_ratio": 1.0,
+          "mean_sharpness": 326.5,
+          "mean_confidence": 0.88
+        }
+      ]
+    },
+    "side": {
+      "source_file": "side_raw.mp4",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "width": 1080,
+      "height": 1920,
+      "fps": 30.0,
+      "rotation": 0,
+      "duration_s": 12.09,
+      "frames": [
+        {
+          "frame_idx": 30,
+          "pts_ms": 1000.0,
+          "visible": true,
+          "in_center_60": true,
+          "clipped": false,
+          "laplacian_var": 105.2,
+          "usable": true
+        }
+      ],
+      "usable_intervals": [
+        {
+          "clip_id": "T005_side_01",
+          "start_s": 1.0,
+          "end_s": 7.0,
+          "duration_s": 6.0,
+          "center_ratio": 1.0,
+          "mean_sharpness": 280.0,
+          "mean_confidence": 0.86
+        }
+      ]
+    }
+  },
+  "suggested_edit": {
+    "order": ["front", "side"],
+    "intervals": [
+      {"face": "front", "start_s": 1.2, "end_s": 7.2},
+      {"face": "side", "start_s": 1.0, "end_s": 7.0}
+    ],
+    "estimated_duration_s": 12.0
+  },
+  "warnings": []
+}
+\end{lstlisting}
+
+\begin{notebox}
+上面只示意格式；实际 \texttt{frames} 必须包含整段视频的每一帧，示例里为了简短只列了 1 帧。
+\end{notebox}
+
+\section{字段说明}
+
+\subsection{顶层}
+
+{\small
+\begin{longtable}{@{}p{0.309\textwidth}p{0.115\textwidth}p{0.496\textwidth}@{}}
+\toprule
+\textbf{字段} & \textbf{必填} & \textbf{说明} \\
+\midrule\endhead
+\texttt{schema} & 是 & 固定 \texttt{"309-edit-states/1.0"}；字段含义变更必须升级版本 \\
+\texttt{task\_id} & 是 & 任务编号，和两个原片对应 \\
+\texttt{generated\_at} & 建议 & 文件生成时间 \\
+\texttt{vision} & 建议 & 识别后端、阈值，便于复现 \\
+\texttt{videos.front/side} & 是 & 正面、侧面两段素材 \\
+\texttt{suggested\_edit} & 否 & 推荐剪辑方案；剪辑器可以忽略、自行从 \texttt{usable\_intervals} 选 \\
+\texttt{warnings} & 否 & 例如“无身份模型”“无姿态标定”等提示 \\
+\bottomrule
+\end{longtable}}
+
+\subsection{每个 \texttt{videos.*}}
+
+{\small
+\begin{longtable}{@{}p{0.299\textwidth}p{0.120\textwidth}p{0.502\textwidth}@{}}
+\toprule
+\textbf{字段} & \textbf{必填} & \textbf{说明} \\
+\midrule\endhead
+\texttt{source\_file} & 是 & 原片文件名；通常 \texttt{front\_raw.mp4} / \texttt{side\_raw.mp4} \\
+\texttt{sha256} & 是 & 原片 SHA-256，剪辑前必须核对，防止旧片顶替 \\
+\texttt{width/height} & 是 & 解码后的画面宽高 \\
+\texttt{fps} & 是 & 原片帧率；可变帧率以 \texttt{pts\_ms} 为准 \\
+\texttt{rotation} & 是 & 0/90/180/270 \\
+\texttt{duration\_s} & 是 & 原片时长（秒） \\
+\texttt{frames} & 是 & 逐帧状态；按视频顺序排列 \\
+\texttt{usable\_intervals} & 是 & 所有可直接使用的区间；空数组 = 无合格片段 \\
+\bottomrule
+\end{longtable}}
+
+\subsection{每帧 \texttt{frames[]}}
+
+\textbf{必填的最小集合：}
+
+{\small
+\begin{longtable}{@{}p{0.409\textwidth}p{0.511\textwidth}@{}}
+\toprule
+\textbf{字段} & \textbf{说明} \\
+\midrule\endhead
+\texttt{frame\_idx} & 0 起始的帧序号 \\
+\texttt{pts\_ms} & 原视频容器 PTS（毫秒）；\textbf{剪辑时间轴以它为准} \\
+\texttt{visible} & 是否看到商品 \\
+\texttt{in\_center\_60} & 目标中心是否在中央宽高各 60\% 区域 \\
+\texttt{clipped} & 框是否触边 \\
+\texttt{laplacian\_var} & 清晰度（目标框内拉普拉斯方差） \\
+\texttt{usable} & 这一帧是否满足剪辑可用条件 \\
+\bottomrule
+\end{longtable}}
+
+\textbf{推荐补充：}
+
+{\small
+\begin{longtable}{@{}p{0.359\textwidth}p{0.561\textwidth}@{}}
+\toprule
+\textbf{字段} & \textbf{说明} \\
+\midrule\endhead
+\texttt{state} & \texttt{tracked/detected/searching/waiting}，排查用 \\
+\texttt{bbox} & \texttt{[x,y,w,h]}，看不到时为 null \\
+\texttt{dx/dy} & 归一化中心偏差，右/下正；看不到时 null \\
+\texttt{identity\_state} & \texttt{confirmed/uncertain/lost}，同商品校验；没有就省略 \\
+\texttt{identity\_score} & 外观/身份分数 \\
+\texttt{area\_ratio} & 框面积/画面面积 \\
+\texttt{confidence} & 检出/跟踪分数，来源不同含义不同 \\
+\texttt{pose\_valid} & 姿态是否有效 \\
+\texttt{Roll/Pitch/Yaw} & 拍摄面姿态（度）；无效时填 null \\
+\texttt{reject\_reason} & 该帧不可用的原因数组 \\
+\bottomrule
+\end{longtable}}
+
+\subsection{区间 \texttt{usable\_intervals[]}}
+
+{\small
+\begin{longtable}{@{}p{0.503\textwidth}p{0.130\textwidth}p{0.288\textwidth}@{}}
+\toprule
+\textbf{字段} & \textbf{必填} & \textbf{说明} \\
+\midrule\endhead
+\texttt{clip\_id} & 否 & 区间编号 \\
+\texttt{start\_s} / \texttt{end\_s} & 是 & 原视频时间轴，秒，\textbf{左闭右开} \\
+\texttt{duration\_s} & 是 & 时长，至少 2 秒 \\
+\texttt{start\_frame\_idx} / \texttt{end\_frame\_idx} & 建议 & 对应起始/结束帧，便于按帧精确切 \\
+\texttt{center\_ratio} & 建议 & 区间内目标居中比例 \\
+\texttt{mean\_sharpness} & 建议 & 区间平均清晰度 \\
+\texttt{mean\_confidence} & 建议 & 区间平均置信度 \\
+\bottomrule
+\end{longtable}}
+
+\section{生成规则}
+
+\begin{itemize}
+  \item 必须是\textbf{离线分析原片}得到的时间轴；不能拿实时 \texttt{/result.json} 的 \texttt{mono\_ms}/\texttt{seq} 来当视频帧。
+  \item 区间按源视频时间轴、左闭右开；必须排序、不重叠、落在 \texttt{[0, duration\_s]} 内。
+  \item 区间至少连续 2 秒，满足：可见、居中、不贴边、清晰度达标、帧连续。
+  \item 没有合格区间时 \texttt{usable\_intervals} 必须是 \texttt{[]}，剪辑应判失败/要求补拍。
+  \item \texttt{sha256} 必须匹配原片；不匹配不能使用。
+  \item 身份、姿态字段是增强项；没有时剪辑至少能依靠 \texttt{visible/in\_center\_60/clipped/laplacian\_var/usable} 工作。
+  \item 该文件是剪辑输入契约，不替代设备原片回执、\texttt{contract\_<task>.json} 和 QA 报告。
+\end{itemize}
+
+\section{剪辑读取流程}
+
+\begin{enumerate}
+  \item 检查 \texttt{schema}、\texttt{task\_id}；
+  \item 对 \texttt{front/side} 核对 \texttt{source\_file} 和 \texttt{sha256}；
+  \item 检查 \texttt{usable\_intervals} 非空且区间合法；
+  \item 用 \texttt{start\_s/end\_s} 或 \texttt{start\_frame\_idx/end\_frame\_idx} 裁剪源片；
+  \item 按 \texttt{suggested\_edit.order} 或约定顺序“正面$\rightarrow$侧面”拼接；
+  \item 回读成片，校验 10~20 秒、可解码、每面连续清晰 $\ge$2 秒；
+  \item 保存剪辑清单与 QA 结果；失败时如实报告，不用旧片补位。
+\end{enumerate}
+\end{document}

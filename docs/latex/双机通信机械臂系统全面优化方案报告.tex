@@ -1,0 +1,425 @@
+% !TEX program = xelatex
+% ============================================================================
+% 双机通信机械臂系统全面优化方案与架构演进报告
+% 编译方式：xelatex 双机通信机械臂系统全面优化方案报告.tex （连续编译两遍以生成目录）
+% 字体要求：全文中文统一采用 Windows 系统标准正楷字体 (KaiTi / simkai.ttf)
+% ============================================================================
+\documentclass[12pt,a4paper]{ctexart}
+
+\usepackage[a4paper,top=2.4cm,bottom=2.4cm,left=2.4cm,right=2.4cm]{geometry}
+\usepackage{fontspec}
+\usepackage{xeCJK}
+\setCJKmainfont[AutoFakeBold=2.2,AutoFakeSlant=0.2]{KaiTi}
+\setCJKsansfont[AutoFakeBold=2.2]{KaiTi}
+\setCJKmonofont{KaiTi}
+\setmainfont{Times New Roman}
+\setsansfont{Arial}
+\setmonofont[Scale=0.86]{Consolas}
+
+\usepackage{amsmath,amssymb,bm}
+\usepackage{booktabs,longtable,array,tabularx,multirow}
+\usepackage[table,dvipsnames]{xcolor}
+\usepackage{tcolorbox}
+\tcbuselibrary{breakable,skins}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,fit}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{setspace}
+\usepackage{float}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,urlcolor=RoyalBlue,citecolor=NavyBlue]{hyperref}
+
+\definecolor{PrimaryBlue}{HTML}{1D4ED8}
+\definecolor{DeepNavy}{HTML}{0F172A}
+\definecolor{AccentCyan}{HTML}{0284C7}
+\definecolor{SoftBg}{HTML}{F1F5F9}
+\definecolor{WarmBg}{HTML}{FEF3C7}
+\definecolor{GreenBg}{HTML}{ECFDF5}
+\definecolor{GreenBorder}{HTML}{059669}
+\definecolor{WarnBorder}{HTML}{D97706}
+\definecolor{CodeBg}{HTML}{F8FAFC}
+
+\onehalfspacing
+\setlength{\parskip}{4pt}
+\setlist[itemize]{itemsep=2pt,topsep=3pt,leftmargin=2em}
+\setlist[enumerate]{itemsep=2pt,topsep=3pt,leftmargin=2em}
+
+\titleformat{\section}{\Large\bfseries\color{PrimaryBlue}}{\chinese{section}、}{0.2em}{}[\vspace{-0.4em}\rule{\textwidth}{0.6pt}]
+\titleformat{\subsection}{\large\bfseries\color{DeepNavy}}{\thesubsection\quad}{0.2em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries\color{AccentCyan}}{\thesubsubsection\quad}{0.2em}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gray}双机通信机械臂系统全面优化方案与架构演进报告}
+\fancyhead[R]{\small\color{gray}SmartCapture · 正楷技术文档}
+\fancyfoot[C]{\small\color{gray}第 \thepage\ 页}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newtcolorbox{keybox}[2][]{
+  enhanced, breakable, colback=SoftBg, colframe=PrimaryBlue,
+  coltitle=white, fonttitle=\bfseries, title={#2},
+  boxrule=0.8pt, arc=3pt, left=8pt, right=8pt, top=6pt, bottom=6pt, #1
+}
+\newtcolorbox{warnbox}[2][]{
+  enhanced, breakable, colback=WarmBg, colframe=WarnBorder,
+  coltitle=white, fonttitle=\bfseries, title={#2},
+  boxrule=0.8pt, arc=3pt, left=8pt, right=8pt, top=6pt, bottom=6pt, #1
+}
+\newtcolorbox{okbox}[2][]{
+  enhanced, breakable, colback=GreenBg, colframe=GreenBorder,
+  coltitle=white, fonttitle=\bfseries, title={#2},
+  boxrule=0.8pt, arc=3pt, left=8pt, right=8pt, top=6pt, bottom=6pt, #1
+}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{CodeBg},
+  frame=single,
+  rulecolor=\color{gray!40},
+  breaklines=true,
+  columns=flexible,
+  keepspaces=true,
+  xleftmargin=4pt,
+  xrightmargin=4pt,
+}
+
+\begin{document}
+
+% ============================ 封面标题区 ============================
+\begin{titlepage}
+  \centering
+  \vspace*{1.6cm}
+  {\color{PrimaryBlue}\rule{\textwidth}{2.2pt}}\par
+  \vspace{0.8cm}
+  {\Huge\bfseries\color{DeepNavy} 双机通信机械臂系统\\[0.35em] 全面优化方案与架构演进报告}\par
+  \vspace{0.6cm}
+  {\Large\color{AccentCyan} 面向大惯量手机负载、三面几何中心趋势引导、历史轨迹防丢回溯与端云协同闭环的综合工程方案}\par
+  \vspace{0.6cm}
+  {\color{PrimaryBlue}\rule{\textwidth}{1.2pt}}\par
+  \vspace{1.5cm}
+
+  \begin{tcolorbox}[colback=SoftBg,colframe=PrimaryBlue!60,width=0.90\textwidth,arc=4pt]
+    \centering
+    \renewcommand{\arraystretch}{1.45}
+    \begin{tabular}{@{}rl@{}}
+      \textbf{项目名称：} & SmartCapture 双机通信五轴视觉拍摄机械臂系统 \\
+      \textbf{硬件拓扑：} & 拍摄端 MiniCam（小米 9 / 173\,g）+ 计算端 Redmi K40 Pro + ESP32 五轴机械臂 + PC 工作台 \\
+      \textbf{软件分支：} & \texttt{main}（合并自 \texttt{feature/lwm-visual-workbench} 与 \texttt{feature/zmh-shibie}） \\
+      \textbf{排版引擎：} & XeLaTeX + \texttt{ctexart}，全文字体统一采用标准正楷（\texttt{KaiTi}） \\
+      \textbf{报告日期：} & 2026 年 12 月 30 日 \\
+    \end{tabular}
+  \end{tcolorbox}
+
+  \vfill
+  \begin{tcolorbox}[colback=GreenBg,colframe=GreenBorder,width=0.90\textwidth,arc=4pt]
+    \textbf{报告核心导读：} 本报告系统总结了本次联调中已经落地部署并经真机实测验证的 \textbf{九大核心工程方案}，并进一步提出面向下一阶段比赛验收与量产落地的 \textbf{七大高阶进阶架构方案}，涵盖机械动力学与小米 9 负载惯量建模、三面（正面/侧面/顶面）几何中心追踪与面间趋势矢量化、视觉守卫防猛冲与历史轨迹 $1{+}4$ 回溯策略、双端强一致跟随总开关、五轴抗抖控制、手动三面框选、双通道成品自动归档、工作台人机工效学重构及纯命令行自动化运维体系。
+  \end{tcolorbox}
+  \vspace{0.8cm}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ============================ 第一章 ============================
+\section{系统总体架构与核心痛点诊断}
+
+\subsection{四端协同物理与通信拓扑}
+
+本系统由四个松耦合但强闭环的节点构成：拍摄端手机（MiniCam，运行于挂载在五轴机械臂末端的小米 9 / 拍摄手机，IP \texttt{10.220.165.26:8765}）、计算端手机（Redmi K40 Pro，运行 Termux 与 YOLOv8n/VitTrack/三面几何解算服务，经 ADB USB 转发至本机 \texttt{8022/8091}）、底层控制器（ESP32 MicroPython v1.18，IP \texttt{10.220.165.209}，UDP \texttt{9876} / HTTP \texttt{8080}，经 UART2 115200bps 驱动 0--4 号总线舵机），以及本机 PC 视觉工作台与命令行统一控制端（\texttt{127.0.0.1:8899}）。
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  node distance=1.3cm and 1.4cm,
+  box/.style={rectangle,rounded corners=4pt,draw=PrimaryBlue,fill=SoftBg,thick,align=center,minimum width=3.4cm,minimum height=1.25cm,font=\small},
+  espbox/.style={rectangle,rounded corners=4pt,draw=GreenBorder,fill=GreenBg,thick,align=center,minimum width=3.6cm,minimum height=1.25cm,font=\small},
+  arrow/.style={-{Stealth[length=6pt]},thick,draw=DeepNavy}
+]
+  \node[box] (cam) {\textbf{拍摄端 MiniCam}\\小米 9 (173\,g) 末端挂载\\HTTP \texttt{8765} 预览与录像};
+  \node[box, right=1.8cm of cam] (k40) {\textbf{计算端 Redmi K40 Pro}\\YOLOv8n + VitTrack\\三面几何中心与趋势解算\\HTTP \texttt{8091}};
+  \node[espbox, below=1.4cm of k40] (esp) {\textbf{ESP32 五轴机械臂}\\小米 9 惯量阻尼伺服\\反转刹车 + 原子 \texttt{move\_pose}\\UDP \texttt{9876} / HTTP \texttt{8080}};
+  \node[box, below=1.4cm of cam] (pc) {\textbf{PC 视觉工作台与 CLI}\\五阶 Minimum-Jerk 轨迹\\视觉守卫回溯 + 双通道归档\\HTTP \texttt{8899}};
+
+  \draw[arrow] (cam) -- node[above,font=\scriptsize]{JPEG 预览流} (k40);
+  \draw[arrow] (k40) -- node[right,font=\scriptsize]{UDP v2 \texttt{vision\_feedback}} (esp);
+  \draw[arrow,<->] (pc) -- node[below,font=\scriptsize]{原子指令 / 强一致开关 / 限位} (esp);
+  \draw[arrow,<->] (pc) -- node[left,font=\scriptsize]{录片 / 预览} (cam);
+  \draw[arrow,<->] (pc) -- node[above,sloped,font=\scriptsize]{三面 ROI / 源头关停} (k40);
+\end{tikzpicture}
+\caption{双机通信五轴视觉拍摄机械臂四端协同闭环架构图}
+\end{figure}
+
+\subsection{实机联调暴露的十大核心工程痛点}
+
+在真实挂载小米 9 手机框与商品长方体开展连续测试过程中，系统先后暴露出十类典型硬骨头问题，也是本报告各项优化方案的直接出发点：
+
+\begin{enumerate}
+  \item \textbf{小米 9 负载惯量引发的换面与跟踪来回振荡}：末端悬挂 173\,g 小米 9 及大尺寸手机夹具（合计约 240\,g），传统阶跃或余弦加减速及纯比例快速跟踪会激发 $1.4\text{--}2.8\text{ Hz}$ 结构微摆，导致识别框反复波动、机械臂左右/上下往复旋转。
+  \item \textbf{单点识别缺乏三面几何中心与换面趋势参考}：旧版视觉只输出整盒一个红点，无法分别标定正面、侧面、顶面的几何中心，更缺乏“从正面中心向侧面/顶面中心移动”的矢量化方向参考。
+  \item \textbf{换面途中丢框后的“盲目前冲”与追踪丢框后的“原地呆停”}：从正面绕向侧面途中丢框时，机械臂仍按开环轨迹继续往前冲；而常规跟拍丢框后，ESP32 看门狗刹停导致机械臂停在原地一动不动。
+  \item \textbf{跟随总开关无法彻底关闭}：K40 推理忙时短超时丢指令、工作台后台线程私自重开、手动 ROI 自动开启跟随以及 K40 重启默认 \texttt{udp\_enabled=True} 四大漏洞导致“点了关闭跟随机械臂还在动”。
+  \item \textbf{手动框选覆盖面不足与滞留干扰}：早期仅能框选正面且本地即时识别调用了不存在的 \texttt{preview\_snap()}；手动框若长期滞留画面会遮挡正常追踪。
+  \item \textbf{Thonny 烧录 \texttt{MemoryError} 与 409 \texttt{SEGMENT\_EXISTS}}：Thonny 内存运行整份代码触发堆溢出；重复片段号录片反复报 409 冲突。
+  \item \textbf{录制历史被覆盖截断且刷新滞后}：旧版 \texttt{list\_runs(limit=30)} 被抓拍目录挤占，且前端播放器只显示最新单条视频，未能按时间累计保留并即时刷新。
+  \item \textbf{成品导出路径单一}：缺少“完成即默认同步到手机相册 + 自动拷贝到用户自定义本地文件夹”的双通道归档与系统文件夹选择能力。
+  \item \textbf{网页工作台首屏效率低与左下角大面积留白}：核心“一键识别并开始录制导出”被埋在右栏深处，左栏底部空旷失衡。
+  \item \textbf{文档形态零散}：前期以 Markdown 为主，缺乏统一正楷排版的 LaTeX 工程手册与系统方案报告。
+\end{enumerate}
+
+% ============================ 第二章 ============================
+\section{方案一：小米 9 负载动力学建模与五阶最小加加速度抑振方案（已部署）}
+
+\subsection{小米 9 末端负载转动惯量与固有振荡物理建模}
+
+小米 9 机身标准质量 $m_{\text{phone}} = 173\text{ g}$（尺寸 $157.5 \times 74.7 \times 7.6\text{ mm}$），加上宽体手机固定框与走线质量 $m_{\text{mount}} \approx 67\text{ g}$，末端总等效载荷为 $m_{\text{payload}} \approx 0.24\text{ kg}$。在典型工作臂展 $L_{\text{eff}} \in [0.22, 0.30]\text{ m}$ 条件下：
+\begin{align}
+  J_0 &= J_{\text{arm}} + m_{\text{payload}} L_{\text{eff}}^2 \approx 0.004 + 0.24 \times 0.27^2 \approx 0.0215\text{ kg}\cdot\text{m}^2, \\
+  \tau_{g,1} &= m_{\text{payload}} g L_{\text{eff}} \cos\theta_1 \approx 0.24 \times 9.81 \times 0.26 \approx 0.61\text{ N}\cdot\text{m}, \\
+  f_n &= \frac{1}{2\pi}\sqrt{\frac{k_{\text{eff}}}{J_0}} \approx 1.4\text{--}2.8\text{ Hz} \quad (T_n \approx 0.35\text{--}0.70\text{ s}).
+\end{align}
+
+\begin{warnbox}{振荡根因机理}
+  当视觉伺服刷新节拍（110\,ms）短于小米 9 末端惯性摆动半周期（$\sim 240\text{ ms}$）且不具备反转抑制时，镜头受惯性余摆产生假偏移 $\Delta x$，视觉控制器立刻施加反向大步进，相位差接近 $180^\circ$，形成持续自激的“左右/上下往复旋转极限环”。
+\end{warnbox}
+
+\subsection{五阶最小加加速度（Minimum-Jerk）轨迹规划}
+
+在 \texttt{workbench/workbench\_server.py} 的 \texttt{\_interp\_axes\_to\_pwm()} 与 \texttt{\_safe\_move\_to\_pwm\_pose()} 中，将点到点及正侧面换面插补全面升级为五阶多项式最小加加速度曲线：
+\begin{equation}
+  u(s) = 10s^3 - 15s^4 + 6s^5, \qquad s = \frac{k}{N} \in [0, 1],
+\end{equation}
+其一阶速度导数与二阶加速度导数满足：
+\begin{equation}
+  \dot{u}(0) = \dot{u}(1) = 0, \qquad \ddot{u}(0) = \ddot{u}(1) = 0,
+\end{equation}
+实现\textbf{起步与落位零加速度冲击}。同时对承载最大转动惯量的 0 号底座与 1 号大臂实施专项角速度上限约束（$56\text{ ms}/^\circ + 620\text{ ms}$，换面速度倍率封顶 $0.85$），配合 $2.25\times$ 耗时重叠的原子多轴同步指令 \texttt{move\_pose}；并在每次正→侧换面到位后强制插入 \textbf{0.65\,s 惯性阻尼稳停窗口}（\texttt{MI9\_SETTLE\_S = 0.65}），待 173\,g 手机机械弹性余摆完全耗散后再接入视觉伺服。
+
+\subsection{ESP32 底层小米 9 惯量阻尼与 480\,ms 反转惯性刹车}
+
+在 \texttt{esp32/esp32\_udp\_arm.py} 中同步部署四项针对 240\,g 负载的底层抑振机制：
+\begin{itemize}
+  \item \textbf{反转惯性刹车（\texttt{REV\_COOLDOWN\_MS = 480\,ms}）}：记录偏航与俯仰上一次真实运动的方向与时间戳；若在 480\,ms（覆盖小米 9 典型微摆周期）内视觉指令突然反向且滤波偏差 $|\hat{d}| < 0.16$，则直接强制令本拍输出归零并清空斜率记忆，从物理上彻底斩断“左右来回抽动”。
+  \item \textbf{重标定惯量伺服参数}：\texttt{KP\_YAW=7.8}、\texttt{KP\_PITCH=7.2}，开启适度滤波微分速度阻尼 \texttt{KD\_YAW=2.6}、\texttt{KD\_PITCH=2.2}（带反向过冲清零保护），节流与插补拉长至 \texttt{TRACK\_MIN\_MS=165\,ms}、\texttt{TRACK\_MOVE\_MS=340\,ms}，斜率上限压紧至 \texttt{SLEW\_YAW\_MAX=0.55°/拍}、\texttt{SLEW\_PITCH\_MAX=0.50°/拍}，迟滞死区放宽至 \texttt{0.076 / 0.048}。
+  \item \textbf{三关节俯仰归一化分配与饱和前馈}：1/2/3 号权重严格满足 $0.45 + 0.33 + 0.22 = 1.00$，腕部限幅 $0.9^\circ/\text{拍}$，防止单靠末端腕部甩动手机框。
+  \item \textbf{单次原子串口批发送（\texttt{send\_batch}）}：同拍多轴指令拼装为单条 UART 帧同时发车，彻底消除多轴异步启停引起的上下点头抖动。
+\end{itemize}
+
+% ============================ 第三章 ============================
+\section{方案二：长方体三面几何中心追踪点与面间移动趋势引导方案（已部署）}
+
+\subsection{正面、侧面、顶面三面联合解析与面积质心计算}
+
+在 \texttt{edge/face\_pose.py} 中重构 \texttt{detect\_cuboid\_faces()} 与 \texttt{analyze\_cuboid\_geometry()}，默认开启全三面检测（\texttt{primary\_only=False}），并针对 $240\times 320$ 预览流中的小目标（最小支持 $12\text{ px}$）实施最高 $4\times$ 双三次插值放大后再提取折痕：
+\begin{enumerate}
+  \item \textbf{水平折痕分割顶面（\texttt{top}）}：融合灰度 Sobel 与 Lab 三通道亮度/色度阶跃梯度，在 $y\in[0.09h, 0.50h]$ 定位受光阶跃与棱线综合得分最高行，结合顶行外轮廓收缩拟合透视梯形。
+  \item \textbf{竖直折痕分割左/右侧面（\texttt{left/right}）}：在 $y_{\text{top}}$ 以下的立面区域扫描竖直棱线与左右 Lab 亮度/色差阶跃（覆盖率 $\ge 0.34$ 且色差 $\ge 8.5$ 或亮度差 $\ge 7.0$），将较大立面标为正面（\texttt{front}）、较窄斜立面标为左侧面或右侧面（统一角色 \texttt{side}）。
+  \item \textbf{精确多边形面积质心（Shoelace 公式）}：对每个检出面的四顶点 $(x_i, y_i)$ 计算真实几何面积质心，取代粗糙外接框中心：
+  \begin{equation}
+    A = \frac{1}{2}\sum_{i=0}^{3}(x_i y_{i+1} - x_{i+1} y_i), \quad
+    c_x = \frac{1}{6A}\sum_{i=0}^{3}(x_i + x_{i+1})(x_i y_{i+1} - x_{i+1} y_i), \quad
+    c_y = \frac{1}{6A}\sum_{i=0}^{3}(y_i + y_{i+1})(x_i y_{i+1} - x_{i+1} y_i).
+  \end{equation}
+\end{enumerate}
+
+\subsection{三面独立追踪识别点与面间中心移动趋势向量}
+
+为解决“画面仅显示单个总中心点、换面缺乏方向参考”的问题，系统为 \textbf{正面（青蓝 \texttt{\#38bdf8}）、侧面（亮橙 \texttt{\#fb923c}）、顶面（金黄 \texttt{\#facc15}）} 分别布置独立的十字准星追踪识别点（\texttt{face\_centers}）；当某面在正对视角下暂未完全露出时，结合当前 3D \texttt{yaw\_deg} 与外轮廓边界生成带星号标记的虚线参考点（\texttt{observed=False, estimated=True}）。
+
+在此基础上，实时构造三条有向中心移动趋势参考向量（\texttt{face\_transitions}）：
+\begin{equation}
+  \vec{v}_{A\to B} = \begin{bmatrix} c_{x,B} - c_{x,A} \\ c_{y,B} - c_{y,A} \end{bmatrix}, \quad
+  \vec{v}^{\text{norm}}_{A\to B} = \begin{bmatrix} \Delta x / W \\ \Delta y / H \end{bmatrix}, \quad
+  \theta_{A\to B} = \operatorname{atan2}(\Delta y, \Delta x),
+\end{equation}
+分别对应 \textbf{正面$\to$侧面}（给出“底座右绕/左绕 + 俯仰微调”参考）、\textbf{正面$\to$顶面}（给出“大臂上抬 + 腕部下压俯拍顶面”参考）与 \textbf{侧面$\to$顶面}。实测两面均可见时绘制加粗实线趋势箭头与方向标签，参考预测面绘制虚线箭头，并在 K40 预览画面、工作台 SVG 叠加层以及工作台 \texttt{三面中心追踪与换面趋势参考条} 同步实时呈现。
+
+\subsection{手动三面框选识别（5 秒有效 + 运动即消失）}
+
+同步升级 \texttt{edge/roi\_marked\_detector.py} 与工作台手动框选面板：
+\begin{itemize}
+  \item 支持 \textbf{三面全识别（\texttt{all\_faces}）、框选正面（\texttt{front\_face}）、框选顶面（\texttt{top\_face}）、框选侧面（\texttt{side\_face}）}、锁定主物体、跟随空间与仅含标记物跟随七种模式；
+  \item 修复 \texttt{\_grab\_upright\_frame()} 调用 \texttt{self.client.preview()} 获取最新帧，框选松手即秒出三面多边形、三面中心、移动趋势箭头与放大标注图；
+  \item 严格执行 \textbf{5 秒有效倒计时} 与 \textbf{开始运动即刻撤框} 双重自动退出策略，彻底避免手动框长期遮挡画面。
+\end{itemize}
+
+% ============================ 第四章 ============================
+\section{方案三：视觉守卫防猛冲与历史轨迹 $1{+}4$ 自动回溯方案（已部署）}
+
+\subsection{根治“换面盲目前冲”：视觉守卫分段圆弧}
+
+在 \texttt{\_safe\_move\_to\_pwm\_pose(..., vision\_guard=True)} 中，正面$\to$侧面换面不再一次性开环冲向目标终点，而是将底座大角度圆弧与五轴落位自动拆分为 $2\text{--}4$ 段带视觉守卫的五阶最小加加速度子段：
+\begin{enumerate}
+  \item 仅在机械臂\textbf{真实到达}每个节点后，才将该节点连同 \texttt{box\_visible} 标志写入历史路径栈 \texttt{\_pose\_history}（上限 60 点），并维护 \texttt{\_last\_visible\_pwm}（最后一次明确看见框的安全锚点）；绝不预写尚未到达的盲点终点。
+  \item 每完成一个柔顺子段并留 \texttt{0.30\,s} 供小米 9 消振与视觉更新后，实时检查识别框；若中途丢框并经 \texttt{0.45\,s} 复核仍未见框，\textbf{立刻终止继续往前冲}，等待 \texttt{0.50\,s} 手机稳停后转入历史轨迹回溯。
+\end{enumerate}
+
+\subsection{根治“追踪原地呆停”：后台历史回溯守卫与 $1{+}4$ 级联退回}
+
+在 \texttt{workbench\_server.py} 中新增后台守护循环 \texttt{\_background\_guard\_loop()} 与增强版 \texttt{\_recover\_box\_along\_history()}，全面覆盖\textbf{正常连续跟踪、独立侧面切换、正$\to$侧全自动连拍}三大场景：
+\begin{itemize}
+  \item \textbf{第 1 级（退回上 1 步）}：丢框持续 $\ge 1.1\text{--}1.35\text{ s}$ 时，先关闭盲目推力，沿真实历史路径栈以小米 9 慢速 S 曲线退回上 1 个历史步骤，稳停 \texttt{0.60\,s} 连检 3 帧。
+  \item \textbf{第 2 级（再往前退最多 4 步）}：若仍未出框，逐个向历史栈深处再退最多 4 步；\textbf{任意一步一旦重新出现识别框，立刻终止回退}并交由视觉伺服重新调整路径逼近居中。
+  \item \textbf{第 3 级（退回末次可见锚点 \texttt{\_last\_visible\_pwm}）}：若退满 $1{+}4$ 步仍无框，直接平滑退回最近一次明确看见框的安全锚点复核。
+  \item \textbf{第 4 级（视野拉大兜底）}：若历史锚点仍受遮挡，由 1/2/3 号轴柔和后收（$+4.5^\circ / -2.5^\circ / -2.0^\circ$）扩大镜头视野。
+\end{itemize}
+
+% ============================ 第五章 ============================
+\section{方案四：双端强一致跟随总开关彻底关停方案（已部署）}
+
+针对“点击关闭跟随有时无法彻底关闭”的问题，经源码审计定位出四大漏洞，并部署五层闭环拦截：
+
+\begin{longtable}{@{}p{3.0cm}p{5.5cm}p{6.2cm}@{}}
+  \toprule
+  \textbf{漏洞来源} & \textbf{原系统现象} & \textbf{已部署彻底封堵方案} \\
+  \midrule
+  \endhead
+  K40 超时静默漏关 & \texttt{0.8s} 短超时被 YOLO 推理卡掉，且 \texttt{ok = esp\_ok or k40\_ok} 掩盖单端失败 & 关闭时 K40 重试 3 次（每次 1.4\,s 超时），K40 收到关闭立刻向 ESP32 补发 \texttt{valid=false}、\texttt{tracking=false}、\texttt{stop} 三重急停包 \\
+  ESP32 UDP 单包丢包 & 仅发 3 次且可能仍在插补惯性滑行 & 关闭时 ESP32 重试 5 次直至收到 \texttt{enable=false} 回执，再间隔 100\,ms 连发 2 次 \texttt{stop} 彻底刹停 \\
+  后台线程私自重开 & 换面、回溯、ROI 自动逻辑在用户关闭后又调用 \texttt{set\_tracking\_enabled(True)} & 引入 \texttt{user\_tracking\_locked\_off} 硬锁；用户显式关闭时立刻中断换面/连拍/回溯/本机 ROI 线程，内部自动代码一律禁止重开 \\
+  手动框选偷偷重开 & 前端框选硬编码 \texttt{auto\_enable\_tracking: true} & 改为透传当前 \texttt{trackingEnabled} 状态，关闭跟随时框选只做识别不触发运动 \\
+  K40 重启默认开启 & \texttt{vision\_contract.py} 启动默认 \texttt{udp\_enabled=True} & 后台守护线程每 1.6\,s 巡检 K40 \texttt{/vision/tracking}，一旦发现漂回 \texttt{True} 立刻强制再次拉低双端 \\
+  \bottomrule
+\end{longtable}
+
+% ============================ 第六章 ============================
+\section{方案五：全自动正$\to$侧录流、双通道永久归档与工作台排版重构（已部署）}
+
+\subsection{正面 5 秒稳拍硬门槛与侧面居中自动停拍导流}
+
+全自动正$\to$侧拍摄流水线严格按五阶段状态机执行：
+\begin{enumerate}
+  \item \textbf{正面识别与居中（\texttt{front\_align}）}：追踪目标正面至中心误差 $\le 9\%$ 连续稳帧；
+  \item \textbf{正面连续稳拍 5 秒硬门槛（\texttt{front\_stable}）}：正面锁定瞬间即启动 Windows MSMF 硬件 H.264（\texttt{avc1}）视频流与 MiniCam 原片双保险录制；仅当持续识别居中累计满 \textbf{5.0 秒} 才允许启动移动，期间丢框自动清零并沿历史轨迹回溯；
+  \item \textbf{小米 9 惯量视觉守卫换面（\texttt{switch\_side}）}：分节柔顺绕拍至侧面，录流全程不中断；
+  \item \textbf{侧面持续追踪居中（\texttt{align\_side}）}：惯性稳停 0.65\,s 后开启视觉追踪至正中央，丢框自动回溯；
+  \item \textbf{侧面居中自动停拍与双通道导出（\texttt{export}）}：稳拍 0.6\,s 定格尾帧后自动停止录制并封装浏览器原生可播 H.264 MP4（支持 HTTP 206 Range 分段拖动播放）。
+\end{enumerate}
+
+\subsection{双通道默认保存、本地文件夹选择与累计不覆盖录制历史}
+
+\begin{okbox}{成品视频双通道自动归档与永不覆盖机制}
+  \begin{itemize}
+    \item \textbf{默认双通道自动落地}：每次正$\to$侧自动连拍、MiniCam 一键录片或手动拉片完成后，系统同时自动执行：\textbf{① ADB 推送至手机相册}（\texttt{/sdcard/DCIM/SmartCapture/} 并触发 Android 14 \texttt{MediaStore} 即时刷新）与 \textbf{② 带唯一时间戳自动拷贝至本地默认文件夹}（默认 \texttt{C:\textbackslash Users\textbackslash <用户>\textbackslash Videos\textbackslash SmartCapture}，同名自动追加 \texttt{\_02/\_03} 永不覆盖）。
+    \item \textbf{网页一键选本地保存文件夹}：提供 \texttt{POST /api/save\_dir/pick}（唤起 Windows 原生文件夹选择弹窗）、\texttt{/api/save\_dir/set}（手动输入路径）与 \texttt{/api/save\_dir/open}（一键在资源管理器打开），配置持久化至 \texttt{config.json}。
+    \item \textbf{累计视频历史永不被挤删且 4 秒自动刷新}：重构 \texttt{list\_runs()}，永久保留 \texttt{runs/} 中全部含 MP4 的历史目录（不再被抓拍快照挤出前 30 条），在首屏播放器下方新增\textbf{累计录制视频条}与计数角标，并每 4 秒及任务完结瞬间自动刷新，点击任意旧记录即可回放、下载或补存相册。
+  \end{itemize}
+\end{okbox}
+
+\subsection{视觉工作台首屏工效学与左右均衡排版重构}
+
+针对旧版核心按钮沉底与左下角大面积留白问题，将工作台重组为高度基本对称的双栏结构（左栏约 1440\,px、右栏约 1400\,px）：
+\begin{itemize}
+  \item \textbf{左栏（视觉监视与拍摄导出主线）}：① 实时视觉监视器（三面框 + 三面中心准星 + 移动趋势箭头 + 三面趋势 HUD 条 + 手动三面框选面板）$\to$ ② \textbf{置顶高亮「🚀 一键识别开始录制与自动导出中心」}（绿色大号主按钮 + 本地保存目录选择器 + 内嵌 H.264 播放器 + 累计历史视频条 + 折叠式正侧面标定参数）$\to$ ③ MiniCam 手动录制控制 $\to$ ④ \textbf{实时操作日志与历史录制成品（填满原左下角空白区）}。
+  \item \textbf{右栏（机械臂总控与系统运维主线）}：① 置顶「🦾 机械臂操控中心」（强一致跟随总开关 / 一键无阻归零 / 急停 / 方向盘 / 五轴 0.5° 精调 / 4 号 360° 滚转 / 多拍测深 / 限位探边 / 视觉 v2 标签页）$\to$ ② 记录最终位置（任意位置一键直达）与轨迹录制重播 $\to$ ③ 设备连接配置与全链路自检看板；顶栏同时新增直达 K40 视觉页（\texttt{http://127.0.0.1:8091/}）的快捷链接。
+\end{itemize}
+
+\subsection{底层稳定性、防 409 冲突与纯命令行工具链}
+
+\begin{itemize}
+  \item \textbf{恢复一键即时归零}：\texttt{/api/esp/zero} 立即打断当前任务并直发 \texttt{move\_to\_viewpoint(home, 2200ms)}，无多余阻塞延迟；同时保留独立平缓两段 S 曲线归零函数以备大负载精调。
+  \item \textbf{彻底消灭 Thonny \texttt{MemoryError}}：精简压缩 \texttt{esp32\_udp\_arm.py} 并编写分片烧录器 \texttt{esp32/flash\_esp32.py}（384\,B/包写闪存 \texttt{/main.py}），开机可用堆内存 $> 57\text{--}75\text{ KB}$。
+  \item \textbf{409 \texttt{SEGMENT\_EXISTS} 自动递增}：后端录片自动递增片段号重试，前端自动同步并推进 \texttt{Segment ID}。
+  \item \textbf{统一 CLI（\texttt{arm\_cli.py}）}：全系统支持 100\% 纯命令行控制，并配套详尽故障排查恢复手册。
+\end{itemize}
+
+% ============================ 第七章 ============================
+\section{方案六：面向下一阶段的七大高阶进阶优化方案蓝图}
+
+除上述已全部落地部署的工程方案外，结合本系统的物理结构、传感链路与比赛验收目标，下面进一步给出七套可按优先级逐步演进的高阶系统优化方案，供后续迭代直接作为立项与架构参考。
+
+\subsection{高阶方案 A：面向手机大惯量的输入整形（Input Shaping，ZVD 整形器）}
+
+仅靠加减速放慢虽能抑振，但会牺牲换面速度。在机械臂控制领域，针对已知固有周期 $T_n \approx 0.48\text{ s}$、阻尼比 $\zeta \approx 0.12$ 的轻柔连杆+手机负载系统，可引入 \textbf{零振动微商（ZVD, Zero Vibration Derivative）输入整形器}，将期望轨迹与三脉冲卷积：
+\begin{equation}
+  K = e^{-\frac{\zeta\pi}{\sqrt{1-\zeta^2}}}, \quad
+  A_1 = \frac{1}{(1+K)^2}, \quad A_2 = \frac{2K}{(1+K)^2}, \quad A_3 = \frac{K^2}{(1+K)^2},
+\end{equation}
+在时刻 $t_1=0$、$t_2 = T_d/2 \approx 0.24\text{ s}$、$t_3 = T_d \approx 0.48\text{ s}$ 分三拍注入期望角位移，使后一拍激发的反向振波与前一拍残留余摆精确相消。\textbf{预期收益}：在不降低换面速度的前提下，将小米 9 到位后残余晃动幅度再降低 $70\%\text{--}85\%$，到位稳停等待时间可从 0.65\,s 压缩至 0.20\,s。
+
+\subsection{高阶方案 B：基于卡尔曼滤波与 IMM 交互多模型的目标框预测与抗丢锁}
+
+当前 K40 端为“检测 + VitTrack + 滞回低通”，推理与传输总延迟约 $150\text{--}200\text{ ms}$。可为目标框中心与尺寸构建 8 维恒速/恒加速状态空间卡尔曼滤波器：
+\begin{equation}
+  \mathbf{x}_k = [c_x, c_y, w, h, \dot{c}_x, \dot{c}_y, \dot{w}, \dot{h}]^T, \qquad
+  \hat{\mathbf{x}}_{k+\Delta t|k} = \mathbf{F}(\Delta t)\hat{\mathbf{x}}_{k|k},
+\end{equation}
+\begin{itemize}
+  \item \textbf{延迟补偿（Smith 预估器思想）}：利用已知帧龄 \texttt{result\_age\_ms} 将目标位置前向预测约 120\,ms，抵消相机与推理管线相位滞后，彻底根除高速跟随中的相位超调。
+  \item \textbf{结合机械臂前馈速度（Ego-Motion Compensation）}：把 ESP32 正在执行的底座偏航角速度 $\omega_0$ 换算为像素光流预期位移 $\Delta u_{\text{ego}} = -f_x \omega_0 \Delta t$ 注入预测方程，让跟踪器在机械臂主动旋转换面时“提前知道盒子会往画面哪边跑”，使正面$\to$侧面过程中的丢框率再下降一个数量级！
+\end{itemize}
+
+\subsection{高阶方案 C：基于三面中心移动趋势与多拍测深的闭环 3D 圆弧轨道逆解}
+
+当前正面$\to$侧面换面采用“相对增量角或人工标定机位”，一旦商品摆放距离从 30\,cm 变为 45\,cm，绕拍半径就会偏差导致侧面出框。结合本系统已实现的\textbf{多拍三角测深（\texttt{multiview\_depth.py}）}与\textbf{三面几何中心趋势（\texttt{face\_pose.py}）}，可构建全自动 3D 球面轨道规划：
+\begin{enumerate}
+  \item 先通过微幅左右两拍（$\pm 6^\circ$）自动解算商品正面中心在机械臂基座坐标系下的 3D 绝对位置 $\mathbf{P}_{\text{obj}} = [X_o, Y_o, Z_o]^T$ 与拍摄半径 $R$；
+  \item 在水平绕射角 $\varphi \in [0^\circ, 75^\circ]$ 上生成以 $\mathbf{P}_{\text{obj}}$ 为圆心、半径恒为 $R$ 的圆弧相机光心轨迹：
+  \begin{equation}
+    \mathbf{P}_{\text{cam}}(\varphi) = \mathbf{P}_{\text{obj}} + R \begin{bmatrix} \sin\varphi \\ -\cos\varphi \\ \Delta z(\varphi) \end{bmatrix}, \qquad
+    \psi_{\text{cam}}(\varphi) = \operatorname{atan2}(X_o - X_c, Y_o - Y_c),
+  \end{equation}
+  \item 对圆弧上每个采样点调用解析逆运动学 \texttt{solve\_ik()} 求出五轴关节角序列，并用当前 \texttt{face\_transitions} 向量做在线微闭环修正，实现\textbf{任意摆放距离下始终死锁商品中心旋转 $90^\circ$ 拍侧面与 $45^\circ$ 俯拍顶面}！
+\end{enumerate}
+
+\subsection{高阶方案 D：手机 IMU（陀螺仪）与机械臂反馈融合的硬件级防抖}
+
+小米 9 机身内置高频 200\,Hz 三轴陀螺仪与加速度计，当前完全处于闲置状态。若在拍摄端 MiniCam 预览响应头中附带 3 轴角速度 $(\omega_x, \omega_y, \omega_z)$ 与重力倾角：
+\begin{itemize}
+  \item 当 $\|\bm{\omega}\| > \omega_{\text{th}}$ 时自动判定手机正处于机械晃动期，视觉闭环自动降低增益（增益调度）并暂停触发抓拍/换面；
+  \item 利用手机重力向量实时闭环修正 4 号末端滚转轴（水平自稳电子地平线），无论机械臂摆到什么怪异俯仰角，成片画面永远保持绝对水平不倾斜。
+\end{itemize}
+
+\subsection{高阶方案 E：ESP32 硬件定时器固定周期（50\,Hz）控制环与异步串口队列}
+
+当前 ESP32 控制主循环为事件驱动且在主循环中同步阻塞执行 \texttt{PRAD} 电位器回读（单次 5 轴最坏阻塞 75\,ms）与 HTTP 轮询。进阶优化方案：
+\begin{itemize}
+  \item 将 ESP32 切换为双核/异步架构（MicroPython \texttt{uasyncio} 或 ESP-IDF C++ FreeRTOS 双任务）：Core 0 专职 Wi-Fi / HTTP / UDP 收发，Core 1 以严格固定 50\,Hz（$\Delta t = 20\text{ ms}$）运行时间归一化 PD + 重力前馈 + S 曲线插补器；
+  \item 采用总线舵机广播同步写指令（单帧打包全部 ID）替代逐轴分帧，并把 \texttt{PRAD} 轮询拆分为“每拍只读 1 个轴、5 拍轮询一圈”，单拍阻塞从 75\,ms 降至 $< 4\text{ ms}$。
+\end{itemize}
+
+\subsection{高阶方案 F：端侧视觉加速（NNAPI / TFLite / NCNN）与多类别长方体微调}
+
+当前 K40 Pro 端侧 OpenCV DNN CPU 推理耗时约 117\,ms/帧（$\sim 5\text{--}6\text{ Hz}$），制约了视觉闭环带宽：
+\begin{itemize}
+  \item 骁龙 888（Redmi K40 Pro）拥有强劲 GPU/DSP，将 \texttt{carton.onnx} 转换为 \textbf{NCNN Vulkan} 或 \textbf{ONNX Runtime NNAPI} 部署，推理延迟可从 117\,ms 降至 \textbf{15--25\,ms}，视觉闭环频率提升至 \textbf{25--30\,Hz}；
+  \item 在现有数据集上增补彩色商品盒、斜拍三面盒与半遮挡样本微调 YOLOv8n-OBB（旋转框）或轻量关键点网络（直接回归长方体 8 顶点中的可见角点），从网络层原生输出正面、侧面、顶面精确多边形与几何中心，摆脱纯手工梯度折痕对弱纹理纯白盒子的光照敏感性。
+\end{itemize}
+
+\subsection{高阶方案 G：自动化验收回归测试与一键成片质量评分体系}
+
+结合仓库 \texttt{edge/qa\_validator.py} 与 \texttt{tests/}，构建全自动“开机自检 $\to$ 五轮换盒盲测 $\to$ 10 项 QA 自动打分 $\to$ LaTeX/PDF 验收报告自动生成”流水线：每次拍摄自动记录带框率、居中率、拉普拉斯清晰度曲线、小米 9 抖动方差、换面耗时与丢框回溯次数，实现比赛答辩与工程验收的完整数据闭环。
+
+% ============================ 第八章 ============================
+\section{方案优先级、实施成效对照与实施建议}
+
+\begin{longtable}{@{}p{3.6cm}p{2.0cm}p{4.3cm}p{4.8cm}@{}}
+  \toprule
+  \textbf{优化方案} & \textbf{当前状态} & \textbf{核心解决的问题} & \textbf{实测/预期关键指标} \\
+  \midrule
+  \endhead
+  小米 9 惯量五阶 S 曲线 + 480\,ms 反转刹车 & \textcolor{GreenBorder}{\textbf{已部署}} & 换面与跟拍左右/上下反复振荡 & 启停加加速度归零，到位 0.65\,s 消振，彻底破除振荡极限环 \\
+  三面几何中心追踪点 + 面间趋势向量 & \textcolor{GreenBorder}{\textbf{已部署}} & 单点信息不足、换面无方向参考 & 实时输出正面/侧面/顶面 3 质心与 3 条移动趋势箭头 \\
+  视觉守卫分段圆弧 + $1{+}4$ 历史轨迹回溯 & \textcolor{GreenBorder}{\textbf{已部署}} & 换面盲目前冲与丢框原地呆停 & 丢框即停前冲，自动沿真轨迹退 1--5 步及末次可见锚点 \\
+  双端强一致跟随总开关 + 后台防回弹 & \textcolor{GreenBorder}{\textbf{已部署}} & 关不掉跟随或后台私自重开 & K40+ESP32 双端 ACK 确认 + 1.6\,s 防漂移巡检 \\
+  手动三面框选（5\,s / 动即消） & \textcolor{GreenBorder}{\textbf{已部署}} & 仅框正面与框体滞留画面 & 支持正/顶/侧/全三面，实机秒出 3 面 + 3 中心 + 3 趋势 \\
+  正 5\,s 稳拍 + 侧居中停拍 + 双通道归档 & \textcolor{GreenBorder}{\textbf{已部署}} & 旧记录被挤删、保存路径单一 & 默认同步手机相册 + 自选本地目录，累计视频永不覆盖 \\
+  首屏置顶与左右均衡工作台排版 & \textcolor{GreenBorder}{\textbf{已部署}} & 核心按钮沉底、左下角大片空白 & 首屏一键开录，左右栏高度对称，213 ID 零缺漏 \\
+  ZVD 输入整形器（小米 9 主动消振） & \textcolor{PrimaryBlue}{规划中（P0）} & 进一步缩短换面稳停耗时 & 到位稳停时间可从 0.65\,s 压至 0.20\,s \\
+  卡尔曼 + 机械臂自运动前馈预测 & \textcolor{PrimaryBlue}{规划中（P0）} & 抵消 180\,ms 视觉推理延迟 & 换面中途跟踪连贯度显著提升 \\
+  测深 + 三面趋势闭环 3D 圆弧逆解 & \textcolor{PrimaryBlue}{规划中（P1）} & 商品摆放距离变化导致绕偏 & 任意距离自适应 $90^\circ$ 居中绕拍 \\
+  手机 IMU 融合水平自稳 & \textcolor{PrimaryBlue}{规划中（P1）} & 4 号轴倾斜与机械余摆误触发 & 画面电子地平线恒平、零晃动抓拍 \\
+  NCNN/NNAPI 端侧推理加速 & \textcolor{PrimaryBlue}{规划中（P2）} & 视觉帧率受 CPU 5--6\,Hz 限制 & 推理降至 20\,ms、闭环提速至 25\,Hz \\
+  \bottomrule
+\end{longtable}
+
+\begin{keybox}{当前立即可执行的现场实操建议}
+  \begin{enumerate}
+    \item \textbf{烧录最新小米 9 惯量抑振固件到 ESP32}：关闭 Thonny 后执行 \texttt{flash\_esp32.py --port COM5}，将 480\,ms 反转刹车与 240\,g 阻尼参数写入闪存 \texttt{/main.py}。
+    \item \textbf{强制刷新工作台页面}：浏览器访问 \texttt{http://127.0.0.1:8899/} 后按 \texttt{Ctrl+F5}，先在首屏选好本地默认保存文件夹，再点绿色大按钮一键开始「正面稳拍 5 秒 $\to$ 侧面居中停拍 $\to$ 自动存相册与本地目录」。
+    \item \textbf{如在有高速网络环境下需要本机离线编译本 LaTeX 源码}：安装 TeX Live 或 MiKTeX 后直接执行 \texttt{latex\_docs\textbackslash compile\_all\_xelatex.ps1} 即可一键编译全部正楷 PDF 手册与报告。
+  \end{enumerate}
+\end{keybox}
+
+\end{document}

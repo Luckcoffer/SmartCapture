@@ -95,6 +95,7 @@ class Observations:
         self.cv=threading.Condition()
         self.endpoint=endpoint
         self.feedback_version=feedback_version
+        self.udp_enabled=True
         self.sock=socket.socket(socket.AF_INET,socket.SOCK_DGRAM) if endpoint else None
         if self.sock:
             self.sock.setblocking(False)
@@ -180,7 +181,7 @@ class Observations:
             if len(self.cache)>16:
                 self.cache.popitem(last=False)
             self.cv.notify_all()
-            if self.sock:
+            if self.sock and self.udp_enabled:
                 try:
                     self.sock.sendto(json.dumps(feedback(d, self.feedback_version),allow_nan=False).encode(),self.endpoint)
                 except OSError as exc:
