@@ -1,0 +1,48 @@
+{
+  "mode": "calibrated",
+  "side_dir": "right",
+  "orbit": {
+    "yaw_deg": 28.0,
+    "shoulder_deg": -22.0,
+    "elbow_deg": -18.0,
+    "wrist_deg": 8.0,
+    "roll_deg": 0.0,
+    "lift_deg": 10.0,
+    "speed": 1.0,
+    "auto_align_s": 1.8
+  },
+  "calibrated_front_pwm": [
+    1496,
+    1954,
+    1669,
+    900,
+    1494,
+    null
+  ],
+  "calibrated_front_deg": [
+    -0.5,
+    61.3,
+    22.8,
+    -81.0,
+    -0.8,
+    null
+  ],
+  "calibrated_front_at": "2026-12-30 21:43:28",
+  "calibrated_side_pwm": [
+    1503,
+    1411,
+    1144,
+    889,
+    1504,
+    null
+  ],
+  "calibrated_side_deg": [
+    0.4,
+    -12.0,
+    -48.1,
+    -82.5,
+    0.5,
+    null
+  ],
+  "calibrated_side_at": "2026-12-30 21:20:58"
+}

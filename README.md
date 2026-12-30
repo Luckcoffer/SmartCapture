@@ -2,8 +2,16 @@
 
 本仓库为 **SmartCapture 双机通信机械臂系统** 主分支（`main`），已完成 **K40 Pro 端侧视觉识别（正面/侧面/顶面三面中心与趋势）**、**ESP32 五轴总线机械臂伺服控制（小米 9 173g 惯量抑振）**、**MiniCam 拍摄手机双机通信**、**PC 视觉工作台（`http://127.0.0.1:8899/`）**、**纯命令行统一控制工具（`arm_cli.py`）** 以及 **全套标准正楷（KaiTi）LaTeX 技术手册与优化方案报告** 的全栈整合。
 
-> 📘 **配套技术文档与正楷 LaTeX 手册**
-> - 全套标准正楷 LaTeX 源码与编译脚本：[docs/latex/](docs/latex/)（含 [双机通信机械臂系统全面优化方案报告.tex](docs/latex/双机通信机械臂系统全面优化方案报告.tex)、[命令行操作手册.tex](docs/latex/命令行操作手册.tex)、[PID控制与算法技术手册.tex](docs/latex/PID控制与算法技术手册.tex)、[算法与控制闭环说明.tex](docs/latex/算法与控制闭环说明.tex)、[双机通信零基础教程.tex](docs/latex/双机通信零基础教程.tex)、[剪辑状态文件格式.tex](docs/latex/剪辑状态文件格式.tex)）
+> 📘 **配套技术文档与正楷 LaTeX 手册（含 `.tex` 源码与对应 `.pdf` 正楷成品）**
+> - 全套标准正楷 LaTeX 源码与 PDF：[docs/latex/](docs/latex/)
+>   - 全面优化方案报告：[双机通信机械臂系统全面优化方案报告.tex](docs/latex/双机通信机械臂系统全面优化方案报告.tex) ｜ [PDF](docs/latex/双机通信机械臂系统全面优化方案报告.pdf)
+>   - 命令行操作手册：[命令行操作手册.tex](docs/latex/命令行操作手册.tex) ｜ [PDF](docs/latex/命令行操作手册.pdf)
+>   - PID 控制与算法技术手册：[PID控制与算法技术手册.tex](docs/latex/PID控制与算法技术手册.tex) ｜ [PDF](docs/latex/PID控制与算法技术手册.pdf)
+>   - 算法与控制闭环说明：[算法与控制闭环说明.tex](docs/latex/算法与控制闭环说明.tex) ｜ [PDF](docs/latex/算法与控制闭环说明.pdf)
+>   - 双机通信零基础教程：[双机通信零基础教程.tex](docs/latex/双机通信零基础教程.tex) ｜ [PDF](docs/latex/双机通信零基础教程.pdf)
+>   - 剪辑状态文件格式：[剪辑状态文件格式.tex](docs/latex/剪辑状态文件格式.tex) ｜ [PDF](docs/latex/剪辑状态文件格式.pdf)
+> - 项目任务书、周报 PPT、Schema 与适配说明：[docs/project_docs/](docs/project_docs/) · [docs/manuals/](docs/manuals/) · [docs/edit_states.schema.json](docs/edit_states.schema.json)
+> - 拍摄端 Android 源码与安装包：[android_minicam/](android_minicam/)（含 `拍摄端手机版.apk`）
 > - 原有专题文档：[商品拍摄面四角点与姿态解算](docs/FACE_POSE.md) · [三组接口契约与示例](docs/VISION_INTERFACES.md) · [问题记录与实测结果](docs/VALIDATION.md) · [本地端口与调试说明](PORTS_AND_DEBUG.md) · [训练与数据来源](training/README.md) · [模型清单](edge/models/README.md)
 
 ---
@@ -105,7 +113,8 @@ cd docs/latex
 | `workbench/` | PC 视觉工作台后端（`workbench_server.py`，含五阶 S 曲线、视觉守卫 1+4 历史回溯、双端强一致跟随总开关、双通道自动归档与原生文件夹选择）与均衡排版前端（`static/{index.html,style.css,app.js}`） |
 | `tools/` | 统一命令行操控入口（`arm_cli.py`）、相机标定与 MiniCam 准备工具 |
 | `termux/` | MiniCam 客户端库（`minicam_lib.py`）、Mock 模拟拍摄端、ESP 心跳工具与协议自测 |
-| `docs/` | 接口契约、姿态解算文档、`docs/manuals/` Markdown 手册与 `docs/latex/` 全套标准正楷 LaTeX 源码及优化方案报告 |
+| `docs/` | 接口契约、姿态解算、`docs/manuals/` 全部 Markdown 手册、`docs/latex/` 全套标准正楷 `.tex` 源码及对应 `.pdf` 文件、`docs/project_docs/` 任务书与周报 PPT、`docs/edit_states.schema.json` |
+| `android_minicam/` | 拍摄端 Android MiniCam App 完整源码及 `拍摄端手机版.apk` 安装包 |
 | `host/`、`tests/`、`training/` | 电脑桥接工具、自动化回归测试与模型训练脚本 |
 
 > **安全与提交约定**：`.gitignore` 已自动排除 `keys/`、`runs/`、`tmp/`、本地录像 `.mp4` 与私钥文件，请勿将任何 SSH 密钥或现场大体积原片提交至远端仓库。

@@ -1,0 +1,126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/309-edit-states-1.0.schema.json",
+  "title": "309 Edit States v1",
+  "type": "object",
+  "required": ["schema", "task_id", "videos"],
+  "additionalProperties": true,
+  "properties": {
+    "schema": { "const": "309-edit-states/1.0" },
+    "task_id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,40}$" },
+    "generated_at": { "type": "string" },
+    "generator": { "type": "object" },
+    "vision": { "type": "object" },
+    "videos": {
+      "type": "object",
+      "required": ["front", "side"],
+      "additionalProperties": false,
+      "properties": {
+        "front": { "$ref": "#/$defs/video" },
+        "side": { "$ref": "#/$defs/video" }
+      }
+    },
+    "suggested_edit": { "$ref": "#/$defs/suggested_edit" },
+    "warnings": { "type": "array", "items": { "type": "string" } }
+  },
+  "$defs": {
+    "video": {
+      "type": "object",
+      "required": ["source_file", "sha256", "width", "height", "fps", "rotation", "duration_s", "frames", "usable_intervals"],
+      "additionalProperties": true,
+      "properties": {
+        "source_file": { "type": "string", "minLength": 1 },
+        "sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "fps": { "type": "number", "exclusiveMinimum": 0 },
+        "rotation": { "type": "integer", "enum": [0, 90, 180, 270] },
+        "duration_s": { "type": "number", "minimum": 2.0 },
+        "frame_count": { "type": "integer", "minimum": 1 },
+        "frames": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/frame" } },
+        "usable_intervals": { "type": "array", "items": { "$ref": "#/$defs/interval" } }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "required": ["frame_idx", "pts_ms", "visible", "in_center_60", "clipped", "laplacian_var", "usable"],
+      "additionalProperties": true,
+      "properties": {
+        "frame_idx": { "type": "integer", "minimum": 0 },
+        "pts_ms": { "type": "number", "minimum": 0 },
+        "timestamp_s": { "type": "number", "minimum": 0 },
+        "state": { "type": "string" },
+        "visible": { "type": "boolean" },
+        "bbox": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "array",
+              "minItems": 4,
+              "maxItems": 4,
+              "items": { "type": "number" }
+            }
+          ]
+        },
+        "dx": { "type": ["number", "null"] },
+        "dy": { "type": ["number", "null"] },
+        "in_center_60": { "type": "boolean" },
+        "clipped": { "type": "boolean" },
+        "laplacian_var": { "type": "number", "minimum": 0 },
+        "area_ratio": { "type": ["number", "null"], "minimum": 0 },
+        "confidence": { "type": ["number", "null"] },
+        "identity_state": { "type": ["string", "null"], "enum": ["confirmed", "uncertain", "lost", null] },
+        "identity_score": { "type": ["number", "null"] },
+        "usable": { "type": "boolean" },
+        "pose_valid": { "type": "boolean" },
+        "Roll": { "type": ["number", "null"] },
+        "Pitch": { "type": ["number", "null"] },
+        "Yaw": { "type": ["number", "null"] },
+        "reject_reason": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "interval": {
+      "type": "object",
+      "required": ["start_s", "end_s", "duration_s"],
+      "additionalProperties": true,
+      "properties": {
+        "clip_id": { "type": "string" },
+        "start_s": { "type": "number", "minimum": 0 },
+        "end_s": { "type": "number", "minimum": 0 },
+        "duration_s": { "type": "number", "minimum": 2.0 },
+        "start_frame_idx": { "type": "integer", "minimum": 0 },
+        "end_frame_idx": { "type": "integer", "minimum": 0 },
+        "center_ratio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "mean_sharpness": { "type": "number", "minimum": 0 },
+        "mean_confidence": { "type": "number" }
+      }
+    },
+    "suggested_edit": {
+      "type": "object",
+      "required": ["order", "intervals"],
+      "additionalProperties": true,
+      "properties": {
+        "order": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": { "enum": ["front", "side"] }
+        },
+        "intervals": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["face", "start_s", "end_s"],
+            "additionalProperties": true,
+            "properties": {
+              "face": { "enum": ["front", "side"] },
+              "start_s": { "type": "number", "minimum": 0 },
+              "end_s": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "estimated_duration_s": { "type": "number", "minimum": 0 }
+      }
+    }
+  }
+}
